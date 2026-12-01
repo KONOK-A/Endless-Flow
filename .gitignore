@@ -1,0 +1,47 @@
+# Track the Unity project and its Git configuration at the repository root.
+# Everything else at the root is local by default: editor and AI settings,
+# Unity caches, generated solutions, build archives, and Plastic workspaces.
+/*
+!/.gitignore
+!/.gitattributes
+!/Assets/
+!/Packages/
+!/ProjectSettings/
+
+# Local tool configuration and private files inside project directories.
+.agent/
+.agents/
+.claude/
+.codex/
+.opencode/
+.idea/
+.vs/
+.vscode/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+opencode.json
+opencode.jsonc
+.mcp.json
+.env
+.env.*
+*.private
+*.private.[0-9]*
+*.private.meta
+*.user
+*.userprefs
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# XFABManager regenerates these from the MainModule project assets.
+/Assets/Atlas(AutoGenerate)/
+/Assets/Atlas(AutoGenerate).meta
+/Assets/StreamingAssets/MainModule/
+/Assets/StreamingAssets/MainModule.meta
+# StreamingAssets currently contains only generated output.
+/Assets/StreamingAssets.meta
+
+# Local package-manager data and Unity Play publishing preferences.
+/Assets/.qframework/
+/ProjectSettings/Packages/com.unity.connect.share/Settings.json

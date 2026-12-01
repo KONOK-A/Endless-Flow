@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b4c4489584e7b24b98db5832f671b3e, type: 3}
+  m_Name: 1016
+  m_EditorClassIdentifier: 
+  parent: {fileID: 0}
+  id: 1000
+  skill_name: "\u951A\u70B9\u9B54\u6CD5"
+  icon:
+    projectName: 
+    iconName: 
+  cooling_time: 0
+  duration: 0
+  canbe_released_at_the_same_time: 
+  active_cancellation: 0
+  description: "\u7ACB\u5373\u7ED3\u675F\u672C\u6B21\u5FAA\u73AF\uFF0C\u5E76\u4FDD\u7559\u5DF2\u7ECF\u83B7\u53D6\u7684\u6CD5\u672F\u53CA\u5176\u719F\u7EC3\u5EA6"
+  skill_class_full_name: AnchorMagicSkill
+  skill_class_guid: 0db09311e7eb453682e7353cff005dea
+  elementType: 0
+  skillValue1: []
+  skillValue2: []
+  durations: []
+  releaseCount: 
+  range: []
+  dissipativeElements:
+  - type: 0
+    count: 1
+  - type: 1
+    count: 1
+  - type: 2
+    count: 1
+  - type: 3
+    count: 1
+  - type: 4
+    count: 1
+  generateElements: []

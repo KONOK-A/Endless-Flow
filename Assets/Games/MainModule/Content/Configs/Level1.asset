@@ -1,0 +1,185 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: add37b1a64e9425ca489dca92e01aecf, type: 3}
+  m_Name: Level1
+  m_EditorClassIdentifier: 
+  enemyWaves:
+  - Name: "\u7B2C\u4E00\u6CE2"
+    GenerateDuration: 0.5
+    GenerateItems:
+    - enemyType: 0
+      count: 10
+    Seconds: 15
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u4E8C\u6CE2"
+    GenerateDuration: 0.33
+    GenerateItems:
+    - enemyType: 0
+      count: 40
+    - enemyType: 1
+      count: 10
+    Seconds: 20
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u4E09\u6CE2"
+    GenerateDuration: 0.4
+    GenerateItems:
+    - enemyType: 0
+      count: 40
+    - enemyType: 1
+      count: 10
+    Seconds: 30
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u56DB\u6CE2"
+    GenerateDuration: 0.45
+    GenerateItems:
+    - enemyType: 0
+      count: 50
+    - enemyType: 1
+      count: 20
+    Seconds: 40
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u4E94\u6CE2"
+    GenerateDuration: 0.4
+    GenerateItems:
+    - enemyType: 0
+      count: 55
+    - enemyType: 1
+      count: 40
+    - enemyType: 2
+      count: 5
+    Seconds: 50
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u516D\u6CE2"
+    GenerateDuration: 0.33
+    GenerateItems:
+    - enemyType: 0
+      count: 90
+    - enemyType: 0
+      count: 50
+    - enemyType: 0
+      count: 10
+    Seconds: 60
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u4E03\u6CE2"
+    GenerateDuration: 0.25
+    GenerateItems:
+    - enemyType: 0
+      count: 130
+    - enemyType: 1
+      count: 55
+    - enemyType: 2
+      count: 15
+    Seconds: 60
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u516B\u6CE2"
+    GenerateDuration: 0.2
+    GenerateItems:
+    - enemyType: 0
+      count: 170
+    - enemyType: 0
+      count: 60
+    - enemyType: 0
+      count: 20
+    Seconds: 60
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u4E5D\u6CE2"
+    GenerateDuration: 0.2
+    GenerateItems:
+    - enemyType: 0
+      count: 200
+    - enemyType: 0
+      count: 70
+    - enemyType: 0
+      count: 30
+    Seconds: 70
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u5341\u6CE2"
+    GenerateDuration: 0.15
+    GenerateItems:
+    - enemyType: 0
+      count: 350
+    - enemyType: 1
+      count: 100
+    - enemyType: 2
+      count: 50
+    Seconds: 80
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u5341\u4E00\u6CE2"
+    GenerateDuration: 0.15
+    GenerateItems:
+    - enemyType: 0
+      count: 300
+    - enemyType: 1
+      count: 175
+    - enemyType: 2
+      count: 75
+    Seconds: 90
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u5341\u4E8C\u6CE2"
+    GenerateDuration: 0.15
+    GenerateItems:
+    - enemyType: 0
+      count: 300
+    - enemyType: 1
+      count: 200
+    - enemyType: 2
+      count: 100
+    Seconds: 100
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u5341\u4E09\u6CE2"
+    GenerateDuration: 0.15
+    GenerateItems:
+    - enemyType: 0
+      count: 300
+    - enemyType: 1
+      count: 250
+    - enemyType: 2
+      count: 100
+    Seconds: 120
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u5341\u56DB\u6CE2"
+    GenerateDuration: 0.15
+    GenerateItems:
+    - enemyType: 0
+      count: 300
+    - enemyType: 1
+      count: 300
+    - enemyType: 2
+      count: 100
+    Seconds: 130
+    HPScale: 1
+    SpeedScale: 1
+  - Name: "\u7B2C\u5341\u4E94\u6CE2"
+    GenerateDuration: 0.12
+    GenerateItems:
+    - enemyType: 0
+      count: 300
+    - enemyType: 0
+      count: 500
+    - enemyType: 0
+      count: 200
+    Seconds: 175
+    HPScale: 1
+    SpeedScale: 1

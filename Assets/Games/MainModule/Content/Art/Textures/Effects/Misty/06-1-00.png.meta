@@ -1,0 +1,564 @@
+fileFormatVersion: 2
+guid: 16f6aea0912e76541adbc1f11b3ac253
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 4916736375038681706
+    second: 06-1-00_0
+  - first:
+      213: 6269157958032911823
+    second: 06-1-00_1
+  - first:
+      213: 2133087406063346806
+    second: 06-1-00_2
+  - first:
+      213: -285312663797462723
+    second: 06-1-00_3
+  - first:
+      213: 5632219255895272944
+    second: 06-1-00_4
+  - first:
+      213: -7610635095908588838
+    second: 06-1-00_5
+  - first:
+      213: 2822531528221163566
+    second: 06-1-00_6
+  - first:
+      213: 4997597226171450769
+    second: 06-1-00_7
+  - first:
+      213: 1599639216005060869
+    second: 06-1-00_8
+  - first:
+      213: -4938524820904811040
+    second: 06-1-00_9
+  - first:
+      213: 4159667692817929769
+    second: 06-1-00_10
+  - first:
+      213: -8489940219414357241
+    second: 06-1-00_11
+  - first:
+      213: 2704269751413829747
+    second: 06-1-00_12
+  - first:
+      213: 5044353168470663697
+    second: 06-1-00_13
+  - first:
+      213: -1328611511661980568
+    second: 06-1-00_14
+  - first:
+      213: -5604964145778934949
+    second: 06-1-00_15
+  - first:
+      213: 6546203287727817
+    second: 06-1-00_16
+  - first:
+      213: 8886682015416934259
+    second: 06-1-00_17
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 3
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: 4
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 3
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: 06-1-00_0
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 414
+        width: 42
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a622c60eea1cb3440800000000000000
+      internalID: 4916736375038681706
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_1
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 426
+        width: 10
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fcd6d5982f5800750800000000000000
+      internalID: 6269157958032911823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_2
+      rect:
+        serializedVersion: 2
+        x: 345
+        y: 422
+        width: 30
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 674e349b1bf3a9d10800000000000000
+      internalID: 2133087406063346806
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_3
+      rect:
+        serializedVersion: 2
+        x: 377
+        y: 422
+        width: 58
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d398e68d4ad5a0cf0800000000000000
+      internalID: -285312663797462723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_4
+      rect:
+        serializedVersion: 2
+        x: 171
+        y: 364
+        width: 32
+        height: 34
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0fda0cc8299a92e40800000000000000
+      internalID: 5632219255895272944
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_5
+      rect:
+        serializedVersion: 2
+        x: 375
+        y: 390
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ad26f3104b7916690800000000000000
+      internalID: -7610635095908588838
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_6
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 354
+        width: 10
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e2086f27875ab2720800000000000000
+      internalID: 2822531528221163566
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_7
+      rect:
+        serializedVersion: 2
+        x: 391
+        y: 340
+        width: 30
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1954d64e2380b5540800000000000000
+      internalID: 4997597226171450769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_8
+      rect:
+        serializedVersion: 2
+        x: 135
+        y: 308
+        width: 36
+        height: 42
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50914c6446f033610800000000000000
+      internalID: 1599639216005060869
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_9
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 262
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e5e48f37d5d67bb0800000000000000
+      internalID: -4938524820904811040
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_10
+      rect:
+        serializedVersion: 2
+        x: 415
+        y: 256
+        width: 8
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 926d41e4abb1ab930800000000000000
+      internalID: 4159667692817929769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_11
+      rect:
+        serializedVersion: 2
+        x: 329
+        y: 220
+        width: 8
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 70b51812a5cad2a80800000000000000
+      internalID: -8489940219414357241
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_12
+      rect:
+        serializedVersion: 2
+        x: 363
+        y: 196
+        width: 54
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 370fad5d20f778520800000000000000
+      internalID: 2704269751413829747
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_13
+      rect:
+        serializedVersion: 2
+        x: 459
+        y: 220
+        width: 26
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1126f480b74210640800000000000000
+      internalID: 5044353168470663697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_14
+      rect:
+        serializedVersion: 2
+        x: 169
+        y: 168
+        width: 30
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 86494e29ed2df8de0800000000000000
+      internalID: -1328611511661980568
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_15
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 154
+        width: 52
+        height: 44
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b5bbb084eca2732b0800000000000000
+      internalID: -5604964145778934949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_16
+      rect:
+        serializedVersion: 2
+        x: 269
+        y: 146
+        width: 48
+        height: 70
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9cea799bcb1471000800000000000000
+      internalID: 6546203287727817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: 06-1-00_17
+      rect:
+        serializedVersion: 2
+        x: 373
+        y: 186
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 37f57c89536d35b70800000000000000
+      internalID: 8886682015416934259
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    nameFileIdTable:
+      06-1-00_0: 4916736375038681706
+      06-1-00_1: 6269157958032911823
+      06-1-00_10: 4159667692817929769
+      06-1-00_11: -8489940219414357241
+      06-1-00_12: 2704269751413829747
+      06-1-00_13: 5044353168470663697
+      06-1-00_14: -1328611511661980568
+      06-1-00_15: -5604964145778934949
+      06-1-00_16: 6546203287727817
+      06-1-00_17: 8886682015416934259
+      06-1-00_2: 2133087406063346806
+      06-1-00_3: -285312663797462723
+      06-1-00_4: 5632219255895272944
+      06-1-00_5: -7610635095908588838
+      06-1-00_6: 2822531528221163566
+      06-1-00_7: 4997597226171450769
+      06-1-00_8: 1599639216005060869
+      06-1-00_9: -4938524820904811040
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b4c4489584e7b24b98db5832f671b3e, type: 3}
+  m_Name: 1010
+  m_EditorClassIdentifier: 
+  parent: {fileID: 0}
+  id: 1010
+  skill_name: "\u6C34\u6D6A\u6380"
+  icon:
+    projectName: 
+    iconName: 
+  cooling_time: 0
+  duration: 0
+  canbe_released_at_the_same_time: 
+  active_cancellation: 0
+  description: "\u4E00\u7247\u6CD5\u5854\u5468\u56F4\u4E14\u80FD\u51FB\u9000\u602A\u7269\u7684\u6D6A\u82B1"
+  skill_class_full_name: WaterWaveSkill
+  skill_class_guid: beb7ac6239794b8ebe8272eaab8c09da
+  elementType: 2
+  skillValue1:
+  - 20
+  - 40
+  - 70
+  - 120
+  - 200
+  skillValue2: []
+  durations: []
+  releaseCount: 0100000001000000010000000100000001000000
+  range:
+  - 0.8
+  - 0.8
+  - 1
+  - 1
+  - 1
+  dissipativeElements:
+  - type: 0
+    count: 1
+  - type: 2
+    count: 3
+  generateElements:
+  - type: 3
+    count: 2
+  - type: 4
+    count: 2

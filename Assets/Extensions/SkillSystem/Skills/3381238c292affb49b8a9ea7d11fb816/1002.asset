@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b4c4489584e7b24b98db5832f671b3e, type: 3}
+  m_Name: 1002
+  m_EditorClassIdentifier: 
+  parent: {fileID: 0}
+  id: 1002
+  skill_name: "\u8FD0\u5251"
+  icon:
+    projectName: 
+    iconName: 
+  cooling_time: 0
+  duration: 0
+  canbe_released_at_the_same_time: 
+  active_cancellation: 0
+  description: "\u4E00\u628A\u5C04\u5411\u602A\u7269\u4E14\u80FD\u7A7F\u900F\u7684\u94F6\u5251"
+  skill_class_full_name: SilverSwordSkill
+  skill_class_guid: 538ea3bb15cc4323a6b0f41eba90bb8b
+  elementType: 0
+  skillValue1:
+  - 2
+  - 4
+  - 10
+  - 25
+  - 100
+  skillValue2: []
+  durations: []
+  releaseCount: 0100000001000000010000000100000001000000
+  range:
+  - 1
+  - 1
+  - 1.5
+  - 1.5
+  - 2
+  dissipativeElements:
+  - type: 0
+    count: 1
+  generateElements:
+  - type: 2
+    count: 1
