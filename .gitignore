@@ -8,6 +8,9 @@
 !/Packages/
 !/ProjectSettings/
 
+# Project notes and documentation kept local to this checkout.
+/docs/
+
 # Local tool configuration and private files inside project directories.
 .agent/
 .agents/
