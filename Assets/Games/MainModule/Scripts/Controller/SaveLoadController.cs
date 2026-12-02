@@ -2,6 +2,8 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using UnityEngine;
 using XFABManager;
 using XFGameFramework;
@@ -37,25 +39,34 @@ public class SaveLoadController : Controller
 
         try
         {
-            var archive = JsonUtility.FromJson<MagicArchive>(File.ReadAllText(ArchivePath));
+            // JsonUtility fills absent integers with zero, which is also a valid rank/XP.
+            var entries = JObject.Parse(File.ReadAllText(ArchivePath))[nameof(MagicArchive.items)] as JArray;
+            var items = entries != null && entries.All(HasProgressFields) ? entries.ToObject<List<MagicItem>>() : null;
             var ids = new HashSet<int>();
-            if (config != null && archive?.items is { Count: > 0 } &&
-                archive.items.All(item => item != null && ids.Add(item.magicID) &&
+            if (config != null && items is { Count: > 0 } &&
+                items.All(item => ids.Add(item.magicID) &&
                     config.skills.Any(skill => skill is MagicSkillData && skill.id == item.magicID) &&
                     item.proficiency is >= 0 and <= ConfigConst.MaxMagicProficiency &&
                     item.currentExp >= 0 && item.currentExp <=
                         ConfigConst.MagicProficiencyExp[Math.Min(item.proficiency, ConfigConst.MaxMagicProficiency - 1)]) &&
-                ids.Contains(1000))
-                return archive;
+                ids.IsSupersetOf(ConfigConst.StartingMagicIds))
+                return new MagicArchive { items = items };
 
             error = "存档内容与当前法术配置不匹配。";
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or OverflowException)
         {
             Debug.LogWarning($"存档读取失败：{exception.Message}");
             error = "存档无法读取。";
         }
         return null;
+    }
+
+    private static bool HasProgressFields(JToken entry)
+    {
+        return entry is JObject && entry[nameof(MagicItem.magicID)]?.Type == JTokenType.Integer &&
+               entry[nameof(MagicItem.proficiency)]?.Type == JTokenType.Integer &&
+               entry[nameof(MagicItem.currentExp)]?.Type == JTokenType.Integer;
     }
 
     internal bool TrySaveMagicArchive()

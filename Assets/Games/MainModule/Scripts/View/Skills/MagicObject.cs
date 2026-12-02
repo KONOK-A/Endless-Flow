@@ -210,19 +210,20 @@ public abstract class SlowingMagicObject : MagicObject
         SlowOverlap.Running = false;
     }
 
-    protected void StartSlowing(float factor)
+    protected bool StartSlowing(float factor)
     {
         _slowFactor = factor;
-        _slowTimer = TimerManager.RepeatInvoke(gameObject, RefreshSlows, 1f / SlowOverlap.DetectionNumber,
+        _slowTimer = TimerManager.RepeatInvoke(gameObject, () => RefreshSlows(), 1f / SlowOverlap.DetectionNumber,
             ignoreTimeScale: SlowOverlap.UpdateMode == OverlapUpdateMode.UnscaledTime);
-        RefreshSlows();
+        return RefreshSlows();
     }
 
-    private void RefreshSlows()
+    private bool RefreshSlows()
     {
-        if (!IsCastActive || !IsBattleActive) return;
+        if (!IsCastActive || !IsBattleActive) return false;
 
-        if (RefreshOverlap(SlowOverlap))
+        var refreshed = RefreshOverlap(SlowOverlap);
+        if (refreshed)
         {
             foreach (var hit in SlowOverlap.Results)
             {
@@ -238,6 +239,7 @@ public abstract class SlowingMagicObject : MagicObject
         }
         _slowedEnemies.Clear();
         (_slowedEnemies, _detectedEnemies) = (_detectedEnemies, _slowedEnemies);
+        return refreshed;
     }
 
     protected void StopSlowing()

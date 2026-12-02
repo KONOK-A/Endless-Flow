@@ -135,6 +135,9 @@ MonoBehaviour:
   transCountText: {fileID: 2978077224404578283}
   scoreText: {fileID: 8139993059583871988}
   magicPanel: {fileID: 7459855143941702358}
+  menuButton: {fileID: 640745954949472665}
+  restartButton: {fileID: 4911322179219112357}
+  skillScrollbar: {fileID: 8552147378823632162}
 --- !u!1 &274319653335718139
 GameObject:
   m_ObjectHideFlags: 0
@@ -1132,12 +1135,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   m_Navigation:
-    m_Mode: 3
+    m_Mode: 4
     m_WrapAround: 0
     m_SelectOnUp: {fileID: 0}
     m_SelectOnDown: {fileID: 0}
-    m_SelectOnLeft: {fileID: 0}
-    m_SelectOnRight: {fileID: 0}
+    m_SelectOnLeft: {fileID: 640745954949472665}
+    m_SelectOnRight: {fileID: 4911322179219112357}
   m_Transition: 1
   m_Colors:
     m_NormalColor: {r: 1, g: 1, b: 1, a: 1}

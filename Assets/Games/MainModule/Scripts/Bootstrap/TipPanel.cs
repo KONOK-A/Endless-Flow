@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace Games.MainModule.Scripts.UI
@@ -56,6 +57,17 @@ namespace Games.MainModule.Scripts.UI
         public void Hide()
         {
             gameObject.SetActive(false);
+            Btn_Confirm.onClick.RemoveAllListeners();
+            Btn_Cancel.onClick.RemoveAllListeners();
+        }
+
+        private void LateUpdate()
+        {
+            var events = EventSystem.current;
+            if (!events) return;
+            var selection = events.currentSelectedGameObject;
+            if (!selection || !selection.activeInHierarchy || !selection.transform.IsChildOf(transform))
+                Btn_Confirm.Select();
         }
     }
 }

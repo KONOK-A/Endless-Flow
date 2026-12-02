@@ -3,6 +3,8 @@
 public static class ConfigConst
 {
     public const int MaxMagicCount = 16;
+    internal static readonly IReadOnlyList<int> StartingMagicIds =
+        System.Array.AsReadOnly(new[] { 1000, 1001, 1002, 1003, 1004, 1005 });
     
     public static readonly List<int> MagicProficiencyExp = new() { 50, 100, 150, 250 };
     public const int UseMagicExp = 10;

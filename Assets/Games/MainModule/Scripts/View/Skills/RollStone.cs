@@ -9,7 +9,7 @@ public class RollStone : MagicObject
     public Animator animator;
     private float _hp;
     private float _hpMax;
-    private float _timer;
+    private float _remainingLifetime;
     private bool _detonated;
 
     public override void OnLoaded(params object[] param)
@@ -19,15 +19,15 @@ public class RollStone : MagicObject
         _hp = MagicSkillData.skillValue2[ProficiencyIndex];
         _hpMax = _hp;
         animator.SetInteger(AnimType, 0);
-        _timer = 0f;
+        _remainingLifetime = MagicSkillData.durations[ProficiencyIndex];
         _detonated = false;
     }
 
     private void Update()
     {
         if (!IsCastActive || !IsBattleActive) return;
-        _timer += Time.deltaTime;
-        if (_timer >= 1.5f)
+        _remainingLifetime -= Time.deltaTime;
+        if (_remainingLifetime <= 0f)
             TakeDamage(_hpMax);
     }
 

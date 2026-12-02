@@ -4,11 +4,16 @@ using Games.MainModule.Scripts.Controller;
 using UnityEngine;
 using XFGameFramework;
 using AudioController = Games.MainModule.Scripts.Controller.AudioController;
+using Games.MainModule.UI.PausePanel;
+using Games.MainModule.Scripts.UI;
+using Games.MainModule.Scripts.Utility;
 
 public class TowerController : Controller
 {
     private readonly Queue<int> _pendingSkillRewards = new();
     private DrawMagicPanel _skillRewardPanel;
+    private PausePanel _rewardRecovery;
+    internal TipPanel RecoveryDialog { private get; set; }
     private Timer _showRewardTimer;
     private GameController Game => Module.LoadController<GameController>();
     internal bool HasSkillRewards => _skillRewardPanel != null || _pendingSkillRewards.Count > 0;
@@ -83,7 +88,8 @@ public class TowerController : Controller
     private void ScheduleSkillReward()
     {
         // An immediate hit can level the tower before the cast grants its own proficiency.
-        _showRewardTimer ??= TimerManager.DelayFrame(ShowNextSkillReward);
+        if (!_rewardRecovery && !(RecoveryDialog && RecoveryDialog.gameObject.activeSelf))
+            _showRewardTimer ??= TimerManager.DelayFrame(ShowNextSkillReward);
     }
 
     private void ShowNextSkillReward()
@@ -102,18 +108,59 @@ public class TowerController : Controller
                 continue;
             }
 
-            if (_skillRewardPanel == null)
-                _skillRewardPanel = Module.LoadPanel<DrawMagicPanel>();
-
-            if (_skillRewardPanel == null)
-                break;
-
-            _skillRewardPanel.SetDrawMagics(choices, ChooseSkillReward);
+            if (!TryShowSkillReward(choices))
+                OfferRewardRetry();
             return;
         }
 
         ClearSkillRewards();
         Game.CompleteVictory();
+    }
+
+    private bool TryShowSkillReward(List<int> choices)
+    {
+        try
+        {
+            if (!_skillRewardPanel)
+                _skillRewardPanel = Module.LoadPanel<DrawMagicPanel>();
+            if (_skillRewardPanel && _skillRewardPanel.isActiveAndEnabled &&
+                _skillRewardPanel.TrySetDrawMagics(choices, ChooseSkillReward))
+                return true;
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception);
+        }
+
+        // XF registers a view before invoking its initialization callbacks.
+        var failedPanel = _skillRewardPanel ? _skillRewardPanel : Module.GetView<DrawMagicPanel>();
+        PanelLoadRecovery.Discard(failedPanel);
+        _skillRewardPanel = null;
+        return false;
+    }
+
+    private void OfferRewardRetry()
+    {
+        _rewardRecovery = PausePanel.TryOpen(Module, RetryReward);
+        if (_rewardRecovery) return;
+
+        if (RecoveryDialog)
+        {
+            RecoveryDialog.ShowTips("奖励加载失败", "本局未保存。可以重试领取，或返回主菜单保留上次存档。",
+                RetryReward, () => Game.SetGameState(GameState.Start), btnConfirmText: "重试领取", btnCancelText: "返回主菜单");
+            return;
+        }
+
+        Game.MenuError = "领奖和恢复界面均无法加载。已保留上次存档。";
+        Game.SetGameState(GameState.Start);
+    }
+
+    private void RetryReward()
+    {
+        _rewardRecovery = null;
+        if (RecoveryDialog && RecoveryDialog.gameObject.activeSelf)
+            RecoveryDialog.Hide();
+        ScheduleSkillReward();
     }
 
     private bool ChooseSkillReward(int skillId)
@@ -139,6 +186,13 @@ public class TowerController : Controller
         _showRewardTimer?.Abort();
         _showRewardTimer = null;
         _pendingSkillRewards.Clear();
+        if (_rewardRecovery)
+        {
+            _rewardRecovery.Close();
+            _rewardRecovery = null;
+        }
+        if (RecoveryDialog && RecoveryDialog.gameObject.activeSelf)
+            RecoveryDialog.Hide();
         var panel = _skillRewardPanel;
         _skillRewardPanel = null;
         if (panel != null)

@@ -23,14 +23,18 @@ public class Cirrus : SlowingMagicObject
 
     internal void StartEffects()
     {
-        StartSlowing(MagicSkillData.skillValue2[ProficiencyIndex]);
-        HurtEnemies();
+        if (StartSlowing(MagicSkillData.skillValue2[ProficiencyIndex]))
+            DamageDetectedEnemies();
     }
 
     private void HurtEnemies()
     {
-        if (!IsCastActive || !IsBattleActive || !RefreshOverlap(overlapCircle)) return;
+        if (IsCastActive && IsBattleActive && RefreshOverlap(overlapCircle))
+            DamageDetectedEnemies();
+    }
 
+    private void DamageDetectedEnemies()
+    {
         foreach (var hit in overlapCircle.Results)
         {
             if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))

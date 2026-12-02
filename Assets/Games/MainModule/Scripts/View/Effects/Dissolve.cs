@@ -10,6 +10,7 @@ public class Dissolve : View
     public Color DissolveColor;
     private SpriteRenderer _renderer;
     private MaterialPropertyBlock _properties;
+    private Vector3 _initialScale;
 
     public override void OnLoaded(params object[] param)
     {
@@ -18,7 +19,16 @@ public class Dissolve : View
         _properties ??= new MaterialPropertyBlock();
         _renderer.sharedMaterial = Material;
         _properties.SetColor(Color, DissolveColor);
+        _initialScale = Vector3.one;
         StartCoroutine(FadeOut());
+    }
+
+    internal void CopyAppearance(SpriteRenderer sprite, Vector3 scale)
+    {
+        _renderer.sprite = sprite.sprite;
+        _renderer.flipX = sprite.flipX;
+        _initialScale = scale;
+        transform.localScale = scale;
     }
 
     private IEnumerator FadeOut()
@@ -30,7 +40,7 @@ public class Dissolve : View
             var progress = elapsed / duration;
             _properties.SetFloat(Fade, 1f - progress);
             _renderer.SetPropertyBlock(_properties);
-            transform.localScale = Vector3.one * (1f + progress * 0.5f);
+            transform.localScale = _initialScale * (1f + progress * 0.5f);
             yield return null;
             elapsed += Time.deltaTime;
         }

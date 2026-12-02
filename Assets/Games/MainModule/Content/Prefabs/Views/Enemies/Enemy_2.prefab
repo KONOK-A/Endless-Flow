@@ -169,6 +169,7 @@ MonoBehaviour:
   attackCooldown: 1
   sprite: {fileID: 3170029127153199693}
   dissolveColor: {r: 1, g: 1, b: 1, a: 1}
+  deathEffectPrefab: {fileID: 5226328658537138053, guid: aa515f0bdb58c3b4ea5d89f317b45339, type: 3}
   overlapCircle: {fileID: 1709052918258690173}
   moveSpeed: 0.7
 --- !u!50 &711922415707773721

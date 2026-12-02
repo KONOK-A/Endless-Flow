@@ -17,11 +17,12 @@ public class EleIcon
     public Sprite sprite;
 }
 
-public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPointerExitHandler
+public class MagicItemUI : Panel, ISelectHandler, IPointerEnterHandler, IPointerExitHandler
 {
     public List<EleIcon> eleIcons = new();
     public List<Sprite> icons = new();
     private bool _isMonitor;
+    internal Button Button { get; private set; }
     public Text nameText;
     public Text lvText;
     public Image lvImage;
@@ -39,6 +40,8 @@ public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPoin
     protected override void Awake()
     {
         base.Awake();
+        Button = GetComponent<Button>();
+        Button.onClick.AddListener(SelectMagic);
         RegisterEvent<int>(EventConst.AddMagicExp, OnAddMagicExp);
     }
 
@@ -68,6 +71,7 @@ public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPoin
     public void SetMonitor(bool b)
     {
         _isMonitor = b;
+        Button.enabled = b;
     }
     
 
@@ -156,13 +160,29 @@ public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPoin
         _isSelect = b;
     }
 
-    public void OnPointerClick(PointerEventData eventData)
+    private void SelectMagic()
     {
-        if (!_isMonitor || eventData.button != PointerEventData.InputButton.Left ||
-            !Module.LoadController<GameController>().CanOperateBattle)
+        if (!_isMonitor || !Module.LoadController<GameController>().CanOperateBattle)
             return;
 
         EventManager.TriggerEvent(EventConst.SelectMagic, MagicSkillID);
+    }
+
+    public void OnSelect(BaseEventData eventData)
+    {
+        if (!_isMonitor || eventData is PointerEventData)
+            return;
+
+        var scroll = GetComponentInParent<ScrollRect>();
+        var viewport = scroll.viewport;
+        var card = (RectTransform)transform;
+        float top = viewport.InverseTransformPoint(card.TransformPoint(card.rect.max)).y;
+        float bottom = viewport.InverseTransformPoint(card.TransformPoint(card.rect.min)).y;
+        scroll.StopMovement();
+        if (top > viewport.rect.yMax)
+            scroll.content.anchoredPosition += Vector2.up * (viewport.rect.yMax - top);
+        else if (bottom < viewport.rect.yMin)
+            scroll.content.anchoredPosition += Vector2.up * (viewport.rect.yMin - bottom);
     }
 
     public void OnPointerEnter(PointerEventData eventData)

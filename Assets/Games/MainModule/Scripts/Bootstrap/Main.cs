@@ -40,7 +40,9 @@ namespace Games.MainModule.Scripts
                 ModuleManager.CloseModule<MainModule>();
             }
 
-            Destroy(startupCanvas.gameObject);
+            // This dialog is already resident, even if the bundle supplying battle UI fails.
+            ModuleManager.GetModule<MainModule>().LoadController<TowerController>().RecoveryDialog = tipPanel;
+            Destroy(startUpPanel.gameObject);
             Destroy(gameObject);
         }
 

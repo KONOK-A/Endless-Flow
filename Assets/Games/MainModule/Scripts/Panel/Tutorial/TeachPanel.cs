@@ -1,10 +1,13 @@
 using Games.MainModule.Scripts.Controller;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using XFGameFramework;
 
 public class TeachPanel : Panel
 {
+    private Button _closeButton;
     protected override void OnEnable()
     {
         base.OnEnable();
@@ -15,6 +18,18 @@ public class TeachPanel : Panel
     {
         base.OnLoaded(param);
         Module.LoadController<GameController>().SetPaused(this, true);
+        _closeButton = GetComponentInChildren<Button>();
+        _closeButton.Select();
+    }
+
+    private void LateUpdate()
+    {
+        var events = EventSystem.current;
+        if (!events) return;
+        var selection = events.currentSelectedGameObject;
+        if ((!selection || !selection.activeInHierarchy || !selection.transform.IsChildOf(transform)) &&
+            IsTop() && !PanelManager.GetTopPanel(UIType.DontDestroyUI))
+            _closeButton.Select();
     }
 
     protected override void OnDisable()

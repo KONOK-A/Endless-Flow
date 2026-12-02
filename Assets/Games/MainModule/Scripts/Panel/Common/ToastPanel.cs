@@ -9,6 +9,7 @@ namespace Games.MainModule.UI.ToastPanel
         [SerializeField]
         private Text content;
         private readonly Timer _closeTimer = new();
+        public override PanelType PanelType => PanelType.Overlay;
 
         public override void OnLoaded(params object[] param)
         {
@@ -19,6 +20,15 @@ namespace Games.MainModule.UI.ToastPanel
         {
             content.text = text;
             TimerManager.DelayInvokeNonAlloc(_closeTimer, gameObject, Close, time, ignoreTimeScale: true);
+        }
+
+        internal void SetPersistentMessage(string text)
+        {
+            _closeTimer.Abort();
+            // Keep the recovery choices in the center of the pause menu unobstructed.
+            var background = (RectTransform)content.transform.parent;
+            background.anchoredPosition = new Vector2(0f, ((RectTransform)transform).rect.height * 0.35f);
+            content.text = text;
         }
     }
 }

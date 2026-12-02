@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Games.MainModule.Scripts.Controller;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.UI;
 using XFGameFramework;
 
 public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
@@ -63,6 +64,21 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
         if (!_magicItemUIList.Contains(magicItem))
         {
             _magicItemUIList.Add(magicItem);
+        }
+    }
+
+    internal void LinkCardNavigation(Button releaseButton)
+    {
+        // Off-screen cards still belong to the list; automatic navigation jumps to the HUD.
+        for (var i = 0; i < _magicItemUIList.Count; i++)
+        {
+            _magicItemUIList[i].Button.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnUp = i > 0 ? _magicItemUIList[i - 1].Button : null,
+                selectOnDown = i + 1 < _magicItemUIList.Count ? _magicItemUIList[i + 1].Button : releaseButton,
+                selectOnRight = releaseButton
+            };
         }
     }
 

@@ -1,6 +1,7 @@
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using XFGameFramework;
 
@@ -12,6 +13,9 @@ public class WindUpPanel : Panel
     public Text transCountText;
     public Text scoreText;
     public MagicPanel magicPanel;
+    [SerializeField] private Button menuButton;
+    [SerializeField] private Button restartButton;
+    [SerializeField] private Scrollbar skillScrollbar;
 
     private Text _resultStatus;
     private Button _retrySaveButton;
@@ -77,6 +81,33 @@ public class WindUpPanel : Panel
         };
         _resultStatus.raycastTarget = game.ResultSaveFailed;
         _retrySaveButton.enabled = game.ResultSaveFailed;
+        var retry = game.ResultSaveFailed ? _retrySaveButton : null;
+        menuButton.navigation = ResultNavigation(null, retry ? retry : restartButton);
+        restartButton.navigation = ResultNavigation(retry ? retry : menuButton, null);
+        _retrySaveButton.navigation = ResultNavigation(menuButton, restartButton);
+        (retry ? retry : menuButton).Select();
+    }
+
+    private Navigation ResultNavigation(Button left, Button right)
+    {
+        return new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnLeft = left,
+            selectOnRight = right,
+            selectOnUp = skillScrollbar
+        };
+    }
+
+    private void LateUpdate()
+    {
+        var events = EventSystem.current;
+        if (!events) return;
+        var selected = events.currentSelectedGameObject;
+        if (selected && selected.activeInHierarchy && selected.transform.IsChildOf(transform))
+            return;
+        if (IsTop() && !PanelManager.GetTopPanel(UIType.DontDestroyUI))
+            (_retrySaveButton.enabled ? _retrySaveButton : menuButton).Select();
     }
 
     private void RetrySave()

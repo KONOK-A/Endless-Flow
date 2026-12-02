@@ -1,5 +1,6 @@
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.UI.PausePanel;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using XFGameFramework;
 
@@ -60,7 +61,16 @@ public class GamePanel : Panel
     public void Pause()
     {
         if (Module.LoadController<GameController>().CanOperateBattle)
-            Module.LoadPanel<PausePanel>();
+            PausePanel.TryOpen(Module);
+    }
+
+    private void LateUpdate()
+    {
+        var events = EventSystem.current;
+        if (!events) return;
+        var selected = events.currentSelectedGameObject;
+        if ((!selected || !selected.activeInHierarchy) && Module.LoadController<GameController>().CanOperateBattle && IsTop())
+            magicCircle.releaseButton.Select();
     }
 
     private void OnTowerExpChange()
@@ -86,6 +96,7 @@ public class GamePanel : Panel
         magicPanel.ClearMagicItemUI();
         //添加
         magicPanel.AddMagicItemUI(skillIds);
+        magicPanel.LinkCardNavigation(magicCircle.releaseButton);
         magicPanel.ShowSelection(magicCircle.SelectedSkillId);
     }
 }

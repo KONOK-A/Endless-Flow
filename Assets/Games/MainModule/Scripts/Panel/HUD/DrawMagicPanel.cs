@@ -17,13 +17,6 @@ public class DrawMagicPanel : Panel
         base.OnEnable();
     }
 
-    public override void OnLoaded(params object[] param)
-    {
-        base.OnLoaded(param);
-        if (_chooseHint == null)
-            AddChooseHint();
-    }
-
     protected override void OnDisable()
     {
         if (!this.IsDestroy())
@@ -32,21 +25,31 @@ public class DrawMagicPanel : Panel
 
     }
 
-    internal void SetDrawMagics(List<int> drawMagics, Func<int, bool> onChosen)
+    internal bool TrySetDrawMagics(List<int> drawMagics, Func<int, bool> onChosen)
     {
+        _onChosen = null;
         ClearCards();
-        _onChosen = onChosen;
+        if (!drawMagicItemRoot || drawMagics.Count == 0)
+            return false;
         foreach (var id in drawMagics)
-            _cards.Add(Module.LoadPanel<DrawMagicItem>("DrawMagicItem", UIType.UI, drawMagicItemRoot, id));
+        {
+            var card = Module.LoadPanel<DrawMagicItem>("DrawMagicItem", UIType.UI, drawMagicItemRoot, id);
+            if (!card || !card.isActiveAndEnabled) return false;
+            _cards.Add(card);
+        }
+        if (!_chooseHint)
+            AddChooseHint(_cards[0].lvText.font);
+        _onChosen = onChosen;
+        return true;
     }
 
-    private void AddChooseHint()
+    private void AddChooseHint(Font font)
     {
         _chooseHint = new GameObject("ChooseHint", typeof(RectTransform)).AddComponent<Text>();
         _chooseHint.transform.SetParent(transform, false);
         _chooseHint.rectTransform.anchoredPosition = new Vector2(0f, 440f);
         _chooseHint.rectTransform.sizeDelta = new Vector2(1000f, 56f);
-        _chooseHint.font = Module.GetView<GamePanel>().lvText.font;
+        _chooseHint.font = font;
         _chooseHint.fontSize = 32;
         _chooseHint.alignment = TextAnchor.MiddleCenter;
         _chooseHint.text = "双击左键选择法术，或用方向键选择后按回车";
@@ -75,6 +78,10 @@ public class DrawMagicPanel : Panel
     {
         _onChosen = null;
         ClearCards();
+        // A card whose OnLoaded threw is already parented, but was never returned to _cards.
+        if (drawMagicItemRoot)
+            foreach (var card in drawMagicItemRoot.GetComponentsInChildren<DrawMagicItem>())
+                PanelLoadRecovery.Discard(card);
         base.Close();
     }
 

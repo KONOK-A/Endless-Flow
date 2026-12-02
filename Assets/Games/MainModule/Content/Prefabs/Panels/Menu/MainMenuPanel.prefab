@@ -539,6 +539,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   continueButton: {fileID: 427618978694623537}
+  newGameButton: {fileID: 3858686197439024027}
 --- !u!1 &4168806280607321846
 GameObject:
   m_ObjectHideFlags: 0

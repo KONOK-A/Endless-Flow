@@ -22,6 +22,8 @@ public abstract class EnemyBase : View
     
     public SpriteRenderer sprite;
     public Color dissolveColor;
+    [SerializeField] private GameObject deathEffectPrefab;
+    private int _deathFrame;
     private bool _isHurting;
     private Color _originalColor;
     private readonly Timer _hitFlashTimer = new();
@@ -80,6 +82,13 @@ public abstract class EnemyBase : View
 
     protected virtual void Update()
     {
+        if (IsDead)
+        {
+            // Keep the object until contact callbacks from the killing frame have finished.
+            if (Time.frameCount != _deathFrame)
+                Close();
+            return;
+        }
         if (!IsAlive || !IsBattleActive) return;
         _holdTime = Mathf.Max(0f, _holdTime - Time.deltaTime);
         _timer += Time.deltaTime;
@@ -194,16 +203,14 @@ public abstract class EnemyBase : View
         if (Health > 0 || !IsBattleActive) return;
         Health = 0;
         IsDead = true;
+        _deathFrame = Time.frameCount;
         sprite.color = _originalColor;
         Module.LoadController<GameController>().AddKillEnemyCount();
         TowerController.AddTowerExp(ConfigConst.OneEnemyExp);
-        var dissolve = Module.LoadView<Dissolve>("EnemyDieFx").Position2D(this.Position2D());
-        dissolve.transform.localScale = transform.localScale;
-        var dissolveSprite = dissolve.GetComponent<SpriteRenderer>();
-        dissolveSprite.flipX = sprite.flipX;
-        dissolveSprite.sprite = sprite.sprite;
+        var dissolve = deathEffectPrefab ? Module.LoadView<Dissolve>(deathEffectPrefab) : Module.LoadView<Dissolve>("EnemyDieFx");
+        dissolve.Position2D(this.Position2D());
+        dissolve.CopyAppearance(sprite, transform.localScale);
         EnemyGenerator.AllEnemiesOnScene.Remove(this);
-        TimerManager.DelayFrame(gameObject, Close);
 
     }
 

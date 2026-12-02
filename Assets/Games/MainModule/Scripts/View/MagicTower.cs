@@ -89,11 +89,10 @@ public class MagicTower : View,IEquippableSkill
             !EnemyGenerator.HasLivingEnemy())
             return "没有可攻击的目标。";
 
-        // Reject an unwritable anchor before XF starts the skill or any costs are applied.
-        if (skill is AnchorMagicSkill && !Module.LoadController<SaveLoadController>().TrySaveMagicArchive())
-            return "存档失败。原有存档已保留，请重试。";
         if (skill.Release() != ReleaseSkillStatus.Success)
             return "法术尚未就绪。";
+        if (skill is AnchorMagicSkill anchor && anchor.ReleaseError != null)
+            return anchor.ReleaseError;
 
         elements.ApplyMagicElements(info);
         Module.LoadController<AudioController>().PlaySound(AduioConst.施术);

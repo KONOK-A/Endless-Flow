@@ -4,6 +4,7 @@ using Games.MainModule.Scripts.Utility;
 using UnityEngine;
 using XFABManager;
 using XFFSM;
+using XFGameFramework;
 
 namespace Games.MainModule.Scripts.Controller
 {
@@ -19,6 +20,7 @@ namespace Games.MainModule.Scripts.Controller
         }
 
         private BattlePhase _battlePhase;
+        private Timer _anchorEndTimer;
         private readonly HashSet<object> _pauseOwners = new();
         private bool _slowMotion;
         internal bool IsBattleActive => _battlePhase == BattlePhase.Playing;
@@ -97,17 +99,14 @@ namespace Games.MainModule.Scripts.Controller
                 : 0f;
         }
 
-        internal bool TryBeginAnchorEnd()
+        internal void BeginAnchorEnd()
         {
-            if (!CanOperateBattle)
-                return false;
-
             _battlePhase = BattlePhase.EndingWithAnchor;
             UpdateTimeScale();
-            return true;
+            _anchorEndTimer = TimerManager.DelayInvoke(CompleteAnchorEnd, 1.5f, ignoreTimeScale: true);
         }
 
-        internal void CompleteAnchorEnd()
+        private void CompleteAnchorEnd()
         {
             if (_battlePhase == BattlePhase.EndingWithAnchor)
                 EndBattle(BattleEndReason.Anchor);
@@ -120,13 +119,12 @@ namespace Games.MainModule.Scripts.Controller
 
             _battlePhase = BattlePhase.ClaimingVictoryRewards;
             UpdateTimeScale();
-            if (!Module.LoadController<TowerController>().HasSkillRewards)
-                CompleteVictory();
+            CompleteVictory();
         }
 
         internal void CompleteVictory()
         {
-            if (_battlePhase != BattlePhase.ClaimingVictoryRewards)
+            if (_battlePhase != BattlePhase.ClaimingVictoryRewards || Module.LoadController<TowerController>().HasSkillRewards)
                 return;
 
             EndReason = BattleEndReason.Victory;
@@ -170,6 +168,8 @@ namespace Games.MainModule.Scripts.Controller
 
         public void SetGameState(GameState gameState)
         {
+            _anchorEndTimer?.Abort();
+            _anchorEndTimer = null;
             _battlePhase = BattlePhase.Inactive;
             _pauseOwners.Clear();
             _slowMotion = false;
