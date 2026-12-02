@@ -26,7 +26,9 @@ namespace Games.MainModule.Scripts
 
             while (true)
             {
-                StartUpModuleRequest request = ModuleManager.StartUpModule<MainModule>();
+                var module = ClassObjectPoolManager.Load<MainModule>();
+                module.RecoveryDialog = tipPanel;
+                StartUpModuleRequest request = ModuleManager.StartUpModule(module);
                 yield return request;
                 if (string.IsNullOrEmpty(request.error))
                     break;
@@ -40,8 +42,6 @@ namespace Games.MainModule.Scripts
                 ModuleManager.CloseModule<MainModule>();
             }
 
-            // This dialog is already resident, even if the bundle supplying battle UI fails.
-            ModuleManager.GetModule<MainModule>().LoadController<TowerController>().RecoveryDialog = tipPanel;
             Destroy(startUpPanel.gameObject);
             Destroy(gameObject);
         }

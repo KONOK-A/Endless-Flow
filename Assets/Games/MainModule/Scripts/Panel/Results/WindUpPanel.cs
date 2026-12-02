@@ -1,5 +1,5 @@
 using Games.MainModule.Scripts.Controller;
-using Games.MainModule.Scripts.Utility;
+using Games.MainModule.FSM.States;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -118,14 +118,13 @@ public class WindUpPanel : Panel
 
     public void OnBtnBackMenuClick()
     {
-        Close();
-        Module.LoadController<GameController>().SetGameState(GameState.Start);
+        if (isActiveAndEnabled)
+            GameController.ReturnToMenu();
     }
 
     public void OnBtnRestartClick()
     {
-        GameController.IsContinue = Module.LoadController<SaveLoadController>().LoadCurrentArchive() != null;
-        Close();
-        Module.LoadController<GameController>().SetGameState(GameState.Game);
+        if (isActiveAndEnabled)
+            GameController.RestartGame();
     }
 }

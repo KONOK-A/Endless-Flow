@@ -1,5 +1,4 @@
 using Games.MainModule.Scripts.Controller;
-using Games.MainModule.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -22,8 +21,7 @@ namespace Games.MainModule.UI.MainMenuPanel
                 continueButton.gameObject.SetActive(archive != null);
             (archive != null && continueButton ? continueButton : newGameButton).Select();
 
-            var error = GameController.MenuError ?? archiveError;
-            GameController.MenuError = null;
+            var error = GameController.TakeMenuError() ?? archiveError;
             if (!string.IsNullOrEmpty(error))
                 TimerManager.DelayFrame(gameObject, () => Module.LoadPanel<Toast>().SetView(error, 4f));
         }
@@ -41,22 +39,12 @@ namespace Games.MainModule.UI.MainMenuPanel
 
         public void OnBtnNewGameClick()
         {
-            GameController.IsContinue = false;
-            GameController.SetGameState(GameState.Game);
+            GameController.StartNewGame();
         }
 
         public void OnBtnContinueClick()
         {
-            if (Module.LoadController<SaveLoadController>().LoadCurrentArchive(out var error) == null)
-            {
-                continueButton.gameObject.SetActive(false);
-                newGameButton.Select();
-                Module.LoadPanel<Toast>().SetView(error ?? "没有可继续的存档。", 3f);
-                return;
-            }
-
-            GameController.IsContinue = true;
-            GameController.SetGameState(GameState.Game);
+            GameController.ContinueGame();
         }
 
         public void OnBtnSettingClick()

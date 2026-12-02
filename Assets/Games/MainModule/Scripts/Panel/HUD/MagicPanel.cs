@@ -50,9 +50,18 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
             Debug.LogError("magicIDList is null");
             return;
         }
-        foreach (var id in magicIDList)
+        try
         {
-            AddMagicItemUI(id);
+            foreach (var id in magicIDList)
+                AddMagicItemUI(id);
+        }
+        catch
+        {
+            // XF may have parented the last card before its OnLoaded threw.
+            foreach (var card in magicItemUIRoot.GetComponentsInChildren<MagicItemUI>(true))
+                PanelLoadRecovery.Discard(card);
+            _magicItemUIList.Clear();
+            throw;
         }
     }
 
@@ -60,7 +69,11 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
     {
         var magicItem =
             Module.LoadPanel<MagicItemUI>("MagicItemUI", UIType.UI, magicItemUIRoot.transform, magicID);
+        if (!magicItem || !magicItem.isActiveAndEnabled || !magicItem.Button)
+            throw new System.InvalidOperationException($"法术卡 {magicID} 加载失败。");
         magicItem.SetMonitor(_isMonitor);
+        if (_isMonitor && (!magicItem.Button.IsActive() || !magicItem.Button.IsInteractable()))
+            throw new System.InvalidOperationException($"法术卡 {magicID} 无法选择。");
         if (!_magicItemUIList.Contains(magicItem))
         {
             _magicItemUIList.Add(magicItem);

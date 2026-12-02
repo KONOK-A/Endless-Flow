@@ -1,6 +1,5 @@
 using System;
 using Games.MainModule.Scripts.Controller;
-using Games.MainModule.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -22,7 +21,9 @@ namespace Games.MainModule.UI.PausePanel
             PausePanel panel = null;
             try
             {
-                panel = module.GetView<PausePanel>() ?? module.LoadPanel<PausePanel>();
+                panel = module.GetView<PausePanel>();
+                if (!panel || panel._gameController == null)
+                    panel = PanelLoadRecovery.TryOpen<PausePanel>(module);
                 if (panel && retryReward != null)
                     panel.ShowSkillRewardRetry(retryReward);
                 return panel;
@@ -30,7 +31,7 @@ namespace Games.MainModule.UI.PausePanel
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                PanelLoadRecovery.Discard(panel ? panel : module.GetView<PausePanel>());
+                PanelLoadRecovery.Discard(panel);
                 return null;
             }
         }
@@ -98,8 +99,8 @@ namespace Games.MainModule.UI.PausePanel
         }
         public void OnBtnMenuClick()
         {
-            Module.LoadController<GameController>().SetGameState(GameState.Start);
-            Close();
+            if (isActiveAndEnabled)
+                _gameController?.ReturnToMenu();
         }
 
         public void OnBtnSettingClick()

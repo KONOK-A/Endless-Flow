@@ -1,6 +1,3 @@
-﻿
-
-
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -9,250 +6,131 @@ using XFGameFramework.SkillSystem;
 
 public class MagicController : Controller
 {
-    private MagicModel MagicModel => GetMagicModel();
-    private MagicModel GetMagicModel()
-    {
-        var model = Module.GetModel<MagicModel>();
-        if (model != null) return model;
-        model = new MagicModel();
-        Module.AddModel(model);
-        return model;
-    }
+    private MagicModel Model => Module.GetModel<MagicModel>();
 
-    public void InitMagicModel()
+    internal void InitializeProgress(MagicArchive archive)
     {
-        MagicModel.CurrentMagicDict.Clear();
-        MagicModel.MagicConfig = null;
-    }
-
-    public void SetCurMagicItems(List<MagicItem> items)
-    {
-        MagicModel.CurrentMagicDict.Clear();
-        foreach (var item in items.OrderBy(i => i.magicID))
+        var learned = Model.CurrentMagicDict;
+        learned.Clear();
+        if (archive == null)
         {
-            MagicModel.CurrentMagicDict.Add(item.magicID, item);
-        }
-        EventManager.TriggerEvent(EventConst.MagicListChange);
-    }
-
-    public List<int> GetCurrentMagics()
-    {
-        return MagicModel.CurrentMagicDict.Keys.ToList();
-    }
-
-    public void InitMagicDict()
-    {
-        var magicModel = Module.GetModel<MagicModel>();
-        magicModel.CurrentMagicDict.Clear();
-    }
-
-    public bool IsCanDraw()
-    {
-        if (MagicModel.CurrentMagicDict.Count < ConfigConst.MaxMagicCount) return true;
-        foreach (var item in MagicModel.CurrentMagicDict.Values)
-        {
-            if (item.proficiency < ConfigConst.MaxMagicProficiency)
-            {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public List<int> GetDrawMagics(int towerGrade)
-    {
-        List<int> drawMagics = new List<int>();
-        int count = 3;
-        if (towerGrade <= 5)
-        {
-            foreach (var skill in MagicModel.MagicConfig.skills)
-            {
-                if (skill.id == 1000) continue;
-                if (!IsExistMagic(skill.id))
-                {
-                    drawMagics.Add(skill.id);
-                    count -= 1;
-                    if (count == 0)
-                    {
-                        break;
-                    }
-                }
-            }
-            if (count > 0)
-            {
-                foreach (var magicItem in MagicModel.CurrentMagicDict.Values)
-                {
-                    if (magicItem.magicID == 1000) continue;
-                    if (magicItem.proficiency < ConfigConst.MaxMagicProficiency)
-                    {
-                        drawMagics.Add(magicItem.magicID);
-                        count -= 1;
-                        if (count == 0)
-                        {
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        else if (towerGrade <= 10)
-        {
-            //先获取已有熟练度未满的
-            foreach (var magicItem in MagicModel.CurrentMagicDict.Values)
-            {
-                if (magicItem.magicID == 1000) continue;
-                if (magicItem.proficiency < ConfigConst.MaxMagicProficiency)
-                {
-                    drawMagics.Add(magicItem.magicID);
-                    count -= 1;
-                    if (count == 0)
-                    {
-                        break;
-                    }
-                }
-            }
-            //再获取没有的魔法
-            if (count > 0)
-            {
-                
-                foreach (var skill in MagicModel.MagicConfig.skills)
-                {
-                    if (skill.id == 1000) continue;
-                    if (!IsExistMagic(skill.id))
-                    {
-                        drawMagics.Add(skill.id);
-                        count -= 1;
-                        if (count == 0)
-                        {
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        else if (towerGrade <= 15)
-        {
-            //完全随机获取
-            var canSelectMagics = MagicModel.MagicConfig.skills.Where(skill =>
-                    skill.id != 1000 &&
-                    (!IsExistMagic(skill.id) || (IsExistMagic(skill.id) &&
-                                                GetCurMagicItem(skill.id).proficiency <
-                                                ConfigConst.MaxMagicProficiency)))
-                .Select(skillData => skillData.id).ToList();
-            var needCount = Mathf.Min(count, canSelectMagics.Count);
-            for (var i = 0; i < needCount; i++)
-            {
-                var index = Random.Range(0, canSelectMagics.Count);
-                drawMagics.Add(canSelectMagics[index]);
-                canSelectMagics.RemoveAt(index);
-            }
+            foreach (var id in ConfigConst.StartingMagicIds)
+                learned.Add(id, new MagicItem { magicID = id });
+            return;
         }
 
-        return drawMagics;
-    }
-
-    public bool AddNewMagic(int magicID)
-    {
-        var magicModel = Module.GetModel<MagicModel>();
-        if(magicModel.CurrentMagicDict.ContainsKey(magicID)) return false;
-        AddMagicToDict(magicID);
-        //触发事件
-        EventManager.TriggerEvent(EventConst.AddNewMagic, magicID);
-        return true;
-    }
-
-    public void AddMagicToDict(int magicID)
-    {
-        
-        var magicModel = GetMagicModel();
-        if (!magicModel.CurrentMagicDict.ContainsKey(magicID))
-        {
-            magicModel.CurrentMagicDict.Add(magicID,new MagicItem()
+        foreach (var item in archive.items.OrderBy(item => item.magicID))
+            learned.Add(item.magicID, new MagicItem
             {
-                magicID = magicID,
-                proficiency = 0,
-                currentExp = 0
+                magicID = item.magicID, proficiency = item.proficiency, currentExp = item.currentExp
             });
-        }
     }
 
-    public bool IsExistMagic(int magicID)
+    public List<int> GetCurrentMagics() => Model.CurrentMagicDict.Keys.ToList();
+    public List<MagicItem> GetCurMagicItems() => Model.CurrentMagicDict.Values.ToList();
+    public bool IsExistMagic(int id) => Model.CurrentMagicDict.ContainsKey(id);
+    public MagicItem GetCurMagicItem(int id) => Model.CurrentMagicDict.GetValueOrDefault(id);
+    public void SetMagicConfig(SkillsConfig config) => Model.MagicConfig = config;
+
+    public MagicSkillData GetMagicInfo(int id)
     {
-        var magicModel = GetMagicModel();
-        return magicModel.CurrentMagicDict.ContainsKey(magicID);
+        var data = Model.MagicConfig.GetSkillConfigData(id) as MagicSkillData;
+        if (data == null)
+            Debug.LogError($"法术 {id} 的配置不是 MagicSkillData。");
+        return data;
     }
 
-    public MagicItem GetCurMagicItem(int magicID)
+    internal List<int> GetDrawMagics(int towerGrade)
     {
-        var magicModel = GetMagicModel();
-        return magicModel.CurrentMagicDict.GetValueOrDefault(magicID);
-    }
-
-    public List<MagicItem> GetCurMagicItems()
-    {
-        var magicModel = GetMagicModel();
-        return magicModel.CurrentMagicDict.Values.ToList();
-    }
-
-    public bool AddMagicExp(int magicID, int exp)
-    {
-        if (magicID == 1000) return false;
-        var magicModel = GetMagicModel();
-        if(!magicModel.CurrentMagicDict.TryGetValue(magicID, out var magicItem)) return false;
-        if(magicItem == null) return false;
-        if (magicItem.proficiency >= ConfigConst.MaxMagicProficiency)
+        const int maxChoices = 3;
+        var model = Model;
+        var learned = model.CurrentMagicDict;
+        var ordinaryIds = model.MagicConfig.skills.Select(skill => skill.id).Where(id => id != 1000);
+        if (towerGrade <= 10)
         {
-            return false;
+            var newSpells = ordinaryIds.Where(id => !learned.ContainsKey(id));
+            var upgrades = learned.Values.Where(CanUpgrade).Select(item => item.magicID);
+            var ordered = towerGrade <= 5 ? newSpells.Concat(upgrades) : upgrades.Concat(newSpells);
+            return ordered.Take(maxChoices).ToList();
         }
-        var expGap = ConfigConst.MagicProficiencyExp[magicItem.proficiency] - magicItem.currentExp;
-        if (exp >= expGap)
+
+        var choices = new List<int>(maxChoices);
+        if (towerGrade > ConfigConst.MaxTowerGrade) return choices;
+        var pool = ordinaryIds.Where(id => !learned.TryGetValue(id, out var item) || CanUpgrade(item)).ToList();
+        while (choices.Count < maxChoices && pool.Count > 0)
         {
-            magicItem.currentExp = exp - expGap;
-            magicItem.proficiency += 1;
-            if (magicItem.proficiency == ConfigConst.MaxMagicProficiency)
-            {
-                magicItem.currentExp = ConfigConst.MagicProficiencyExp[magicItem.proficiency - 1];
-            }
+            var index = Random.Range(0, pool.Count);
+            choices.Add(pool[index]);
+            pool.RemoveAt(index);
         }
-        else
+        return choices;
+    }
+
+    public bool AddNewMagic(int id)
+    {
+        var learned = Model.CurrentMagicDict;
+        if (learned.ContainsKey(id)) return false;
+        var tower = Module.GetView<MagicTower>();
+        if (!tower)
+            throw new System.InvalidOperationException("没有可装备法术的法塔。");
+        learned.Add(id, new MagicItem { magicID = id });
+        try
         {
-            magicItem.currentExp += exp;
+            tower.EquipSpell(id);
+            EventManager.TriggerEvent(EventConst.MagicListChange);
         }
-        EventManager.TriggerEvent(EventConst.AddMagicExp, magicID);
+        catch
+        {
+            learned.Remove(id);
+            if (tower && tower.Skills.ContainsKey(id))
+                SkillManager.RemoveSkills(tower, id);
+            throw;
+        }
         return true;
     }
 
-    public bool AddMagicGrade(int magicID)
+    public bool AddMagicExp(int id, int exp)
     {
-        if (magicID == 1000) return false;
-        var magicModel = GetMagicModel();
-        if (!magicModel.CurrentMagicDict.TryGetValue(magicID, out var magicItem) ||
-            magicItem == null || magicItem.proficiency >= ConfigConst.MaxMagicProficiency)
-            return false;
-
-        magicItem.proficiency += 1;
-        if (magicItem.proficiency == ConfigConst.MaxMagicProficiency)
+        var item = GetCurMagicItem(id);
+        if (!CanUpgrade(item)) return false;
+        item.currentExp += exp;
+        int required = ConfigConst.MagicProficiencyExp[item.proficiency];
+        if (item.currentExp >= required)
         {
-            magicItem.currentExp = ConfigConst.MagicProficiencyExp[magicItem.proficiency - 1];
+            item.currentExp -= required;
+            IncreaseProficiency(item);
         }
-
-        EventManager.TriggerEvent(EventConst.AddMagicExp, magicID);
+        EventManager.TriggerEvent(EventConst.AddMagicExp, id);
         return true;
     }
 
-    public MagicSkillData GetMagicInfo(int magicID)
+    public bool AddMagicGrade(int id)
     {
-        var data = MagicModel.MagicConfig.GetSkillConfigData(magicID);
-        var magicData = data as MagicSkillData;
-        if (magicData != null) return magicData;
-        Debug.LogError("技能的配置类型不为MagicSkill!");
-        return null;
+        var item = GetCurMagicItem(id);
+        if (!CanUpgrade(item)) return false;
+        var previousExp = item.currentExp;
+        var previousGrade = item.proficiency;
+        IncreaseProficiency(item);
+        try
+        {
+            EventManager.TriggerEvent(EventConst.AddMagicExp, id);
+        }
+        catch
+        {
+            item.proficiency = previousGrade;
+            item.currentExp = previousExp;
+            throw;
+        }
+        return true;
     }
-    
 
-    public void SetMagicConfig(SkillsConfig config)
+    private static bool CanUpgrade(MagicItem item) =>
+        item != null && item.magicID != 1000 && item.proficiency < ConfigConst.MaxMagicProficiency;
+
+    private static void IncreaseProficiency(MagicItem item)
     {
-        if (config == null) return;
-        MagicModel.MagicConfig = config;
+        item.proficiency++;
+        if (item.proficiency == ConfigConst.MaxMagicProficiency)
+            item.currentExp = ConfigConst.MagicProficiencyExp[item.proficiency - 1];
     }
 }

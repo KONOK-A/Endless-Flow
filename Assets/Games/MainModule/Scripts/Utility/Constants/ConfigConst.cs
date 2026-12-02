@@ -2,7 +2,6 @@
 
 public static class ConfigConst
 {
-    public const int MaxMagicCount = 16;
     internal static readonly IReadOnlyList<int> StartingMagicIds =
         System.Array.AsReadOnly(new[] { 1000, 1001, 1002, 1003, 1004, 1005 });
     

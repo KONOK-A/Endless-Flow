@@ -50,9 +50,9 @@ MonoBehaviour:
       width: 200
       height: 40
     defaultState: 1
-    name: Start
+    name: Menu
     StateScripts:
-    - className: Games.MainModule.FSM.States.GameStart
+    - className: Games.MainModule.FSM.States.MenuState
       guid: 337c44427726e8a46b312b25068f74e0
     parents: []
     isSubStateMachine: 0
@@ -60,14 +60,29 @@ MonoBehaviour:
     buildInStateName: 
   - rect:
       serializedVersion: 2
-      x: 180
-      y: 460
+      x: 470
+      y: 300
       width: 200
       height: 40
     defaultState: 0
-    name: Game
+    name: Preparing
     StateScripts:
-    - className: Games.MainModule.FSM.States.State_Gaming
+    - className: Games.MainModule.FSM.States.PreparingState
+      guid: 4b67bbad36d44c51a02325510ad3a0b3
+    parents: []
+    isSubStateMachine: 0
+    isBuildInState: 0
+    buildInStateName: ''
+  - rect:
+      serializedVersion: 2
+      x: 760
+      y: 300
+      width: 200
+      height: 40
+    defaultState: 0
+    name: Playing
+    StateScripts:
+    - className: Games.MainModule.FSM.States.PlayingState
       guid: 35e046bea0684e2e8f61acaea0cf43b5
     parents: []
     isSubStateMachine: 0
@@ -75,14 +90,29 @@ MonoBehaviour:
     buildInStateName: 
   - rect:
       serializedVersion: 2
-      x: 520
+      x: 1050
+      y: 300
+      width: 200
+      height: 40
+    defaultState: 0
+    name: Finishing
+    StateScripts:
+    - className: Games.MainModule.FSM.States.FinishingState
+      guid: ec3f8f2f918e41dab005d963db6f2581
+    parents: []
+    isSubStateMachine: 0
+    isBuildInState: 0
+    buildInStateName: ''
+  - rect:
+      serializedVersion: 2
+      x: 1050
       y: 460
       width: 200
       height: 40
     defaultState: 0
-    name: GameEnd
+    name: Result
     StateScripts:
-    - className: Games.MainModule.FSM.States.GameEnd
+    - className: Games.MainModule.FSM.States.ResultState
       guid: ded9165943e99fc4b9db12fad6ac648d
     parents: []
     isSubStateMachine: 0
@@ -94,40 +124,80 @@ MonoBehaviour:
     parameterType: 1
     nameHash: 0
   transitions:
-  - fromStateName: Game
-    toStateName: GameEnd
+  - fromStateName: Menu
+    toStateName: Preparing
+    conditions:
+    - targetValue: 1
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Preparing
+    toStateName: Playing
     conditions:
     - targetValue: 2
       parameterName: State
       compareType: 2
     group_conditions: []
     AutoSwtich: 0
-  - fromStateName: Start
-    toStateName: Game
-    conditions:
-    - targetValue: 1
-      parameterName: State
-      compareType: 2
-    group_conditions: []
-    AutoSwtich: 0
-  - fromStateName: GameEnd
-    toStateName: Game
-    conditions:
-    - targetValue: 1
-      parameterName: State
-      compareType: 2
-    group_conditions: []
-    AutoSwtich: 0
-  - fromStateName: Game
-    toStateName: Start
+  - fromStateName: Preparing
+    toStateName: Menu
     conditions:
     - targetValue: 0
       parameterName: State
       compareType: 2
     group_conditions: []
     AutoSwtich: 0
-  - fromStateName: GameEnd
-    toStateName: Start
+  - fromStateName: Playing
+    toStateName: Finishing
+    conditions:
+    - targetValue: 3
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Playing
+    toStateName: Result
+    conditions:
+    - targetValue: 4
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Playing
+    toStateName: Menu
+    conditions:
+    - targetValue: 0
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Finishing
+    toStateName: Result
+    conditions:
+    - targetValue: 4
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Finishing
+    toStateName: Menu
+    conditions:
+    - targetValue: 0
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Result
+    toStateName: Preparing
+    conditions:
+    - targetValue: 1
+      parameterName: State
+      compareType: 2
+    group_conditions: []
+    AutoSwtich: 0
+  - fromStateName: Result
+    toStateName: Menu
     conditions:
     - targetValue: 0
       parameterName: State

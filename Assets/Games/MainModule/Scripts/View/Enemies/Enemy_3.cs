@@ -12,13 +12,6 @@ public class Enemy_3 : EnemyBase
     public float bulletSpeed = 5f;     // 子弹的速度
     protected override float BaseMoveSpeed => _moveSpeed;
 
-    public override void OnLoaded(params object[] param)
-    {
-        base.OnLoaded(param);
-    }
-    
-    
-
     private bool IsCanAttack
     {
         get
@@ -56,76 +49,17 @@ public class Enemy_3 : EnemyBase
         Module.LoadController<AudioController>().PlaySound(AduioConst.怪物弹幕);
     }
     
+    private static readonly (int Health, int Attack)[] StatsByGrade =
+    {
+        (2, 1), (4, 1), (6, 1), (8, 2),
+        (10, 2), (20, 3), (24, 3), (28, 4),
+        (32, 5), (36, 6), (50, 7), (80, 8),
+        (120, 9), (170, 10), (230, 11), (400, 12),
+    };
+
     protected override void InitializeLevel()
     {
-        switch (PlayerLevel)
-        {
-            case 0:
-                Health = 1;
-                AttackPower = 1;
-                break;
-            case 1:
-                Health = 2;
-                AttackPower = 1;
-                break;
-            case 2:
-                Health = 3;
-                AttackPower = 1;
-                break;
-            case 3:
-                Health = 4;
-                AttackPower = 2;
-                break;
-            case 4:
-                Health = 5;
-                AttackPower = 2;
-                break;
-            case 5:
-                Health = 10;
-                AttackPower = 3;
-                break;
-            case 6:
-                Health = 12;
-                AttackPower = 3;
-                break;
-            case 7:
-                Health = 14;
-                AttackPower = 4;
-                break;
-            case 8:
-                Health = 16;
-                AttackPower = 5;
-                break;
-            case 9:
-                Health = 18;
-                AttackPower = 6;
-                break;
-            case 10:
-                Health = 25;
-                AttackPower = 7;
-                break;
-            case 11:
-                Health = 40;
-                AttackPower = 8;
-                break;
-            case 12:
-                Health = 60;
-                AttackPower = 9;
-                break;
-            case 13:
-                Health = 85;
-                AttackPower = 10;
-                break;
-            case 14:
-                Health = 115;
-                AttackPower = 11;
-                break;
-            case 15:
-                Health = 200;
-                AttackPower = 12;
-                break;
-        }
-        Health *= 2;
+        (Health, AttackPower) = StatsByGrade[PlayerLevel];
     }
     
 }

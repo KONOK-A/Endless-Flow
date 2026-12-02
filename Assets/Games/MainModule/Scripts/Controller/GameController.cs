@@ -1,198 +1,267 @@
+using System;
 using System.Collections.Generic;
+using Games.MainModule.FSM.States;
 using Games.MainModule.Scripts.Model;
-using Games.MainModule.Scripts.Utility;
+using Games.MainModule.Scripts.UI;
 using UnityEngine;
 using XFABManager;
 using XFFSM;
-using XFGameFramework;
 
 namespace Games.MainModule.Scripts.Controller
 {
     public class GameController : XFGameFramework.Controller
     {
-        private enum BattlePhase
-        {
-            Inactive,
-            Menu,
-            Playing,
-            EndingWithAnchor,
-            ClaimingVictoryRewards
-        }
+        private const string FlowName = "GameState";
+        private const string StateParameter = "State";
 
-        private BattlePhase _battlePhase;
-        private Timer _anchorEndTimer;
         private readonly HashSet<object> _pauseOwners = new();
+        private FSMController _flow;
+        private GameModel _model;
+        private bool _switching;
+        private GameState? _queuedState;
         private bool _slowMotion;
-        internal bool IsBattleActive => _battlePhase == BattlePhase.Playing;
+        private string _menuError;
+
+        internal bool FlowRunning => _flow != null;
+        internal TipPanel RecoveryDialog => ((MainModule)Module).RecoveryDialog;
+        internal bool MenuReady { private get; set; }
+        private bool CanStartGame => MenuReady && !_switching && IsInState(nameof(GameState.Menu));
+        internal bool LeavingForMenu => _queuedState == GameState.Menu;
+        internal bool PreparationCancelled { get; private set; }
+        internal BattleStart StartMode { get; private set; }
+        internal bool IsBattleActive => !_switching && EndReason == BattleEndReason.None &&
+                                        IsInState(nameof(GameState.Playing));
         internal bool CanOperateBattle => IsBattleActive && _pauseOwners.Count == 0;
-        internal bool CanClaimSkillReward => IsBattleActive || _battlePhase == BattlePhase.ClaimingVictoryRewards;
+        internal bool CanClaimSkillReward => IsBattleActive || CanFinish(BattleEndReason.Victory);
         internal BattleEndReason EndReason { get; private set; }
         internal bool ResultSaveFailed { get; private set; }
-        internal string MenuError { get; set; }
 
-        public int ReleaseMagicCount => GetGameModel().releaseMagicCount;
-        public int KillEnemyCount => GetGameModel().killEnemyCount;
-        public int TransCount => GetGameModel().transCount;
-        public bool IsFirst => GetGameModel().isFirst;
-        
-        public bool IsContinue
+        public int ReleaseMagicCount => _model.releaseMagicCount;
+        public int KillEnemyCount => _model.killEnemyCount;
+        public int TransCount => _model.transCount;
+        public bool IsFirst => _model.isFirst;
+
+        internal void StartFlow()
         {
-            get => GetGameModel().isContinue;
-            set => GetGameModel().isContinue = value;
+            if (_flow != null)
+                return;
+
+            _model = Module.GetModel<GameModel>();
+            var asset = AssetBundleManager.LoadAsset<RuntimeFSMController>(Module.ProjectName, FlowName);
+            if (asset == null)
+                throw new InvalidOperationException("无法加载 GameState 状态机。");
+
+            _flow = FSMController.StartupFSM(FlowName, asset, this);
         }
-        private GameModel GetGameModel()
+
+        public override void OnExit()
         {
-            GameModel model = Module.GetModel<GameModel>();
-            if (model == null)
+            if (FlowRunning)
+                FSMController.RemoveFSM(FlowName);
+            _flow = null;
+            Time.timeScale = 1f;
+        }
+
+        public void StartNewGame()
+        {
+            if (CanStartGame)
+                StartBattle(BattleStart.New);
+        }
+
+        public void ContinueGame()
+        {
+            if (CanStartGame)
+                StartBattle(BattleStart.Continue);
+        }
+
+        public void RestartGame()
+        {
+            if (!_switching && IsInState(nameof(GameState.Result)))
+                StartBattle(BattleStart.Restart);
+        }
+
+        public void ReturnToMenu(string error = null)
+        {
+            if (IsInState(nameof(GameState.Preparing)))
             {
-                model = new GameModel()
-                {
-                    transCount = 0,
-                    killEnemyCount = 0,
-                    releaseMagicCount = 0
-                };
-                Module.AddModel(model);
+                // Single-scene loads cannot be cancelled. Let this load settle before starting Menu.
+                PreparationCancelled = true;
+                _menuError ??= error;
             }
-            
-            return model;
+            else if (IsInState(nameof(GameState.Playing)) || IsInState(nameof(GameState.Finishing)) ||
+                     IsInState(nameof(GameState.Result)))
+            {
+                _menuError ??= error;
+                SwitchTo(GameState.Menu);
+            }
         }
 
-        public void InitGameModel()
+        internal string TakeMenuError()
         {
-            var model = GetGameModel();
-            model.InitGameModel();
+            var error = _menuError;
+            _menuError = null;
+            return error;
+        }
+
+        private void StartBattle(BattleStart mode)
+        {
+            StartMode = mode;
+            PreparationCancelled = false;
+            SwitchTo(GameState.Preparing);
+        }
+
+        internal void ResetBattle()
+        {
+            _model.ResetBattleCounters();
             EndReason = BattleEndReason.None;
             ResultSaveFailed = false;
         }
 
-        internal void BeginBattle()
+        internal void CompletePreparation(string error)
         {
-            _battlePhase = BattlePhase.Playing;
-            UpdateTimeScale();
-        }
+            if (!IsInState(nameof(GameState.Preparing)))
+                return;
 
-        internal void BeginMenu()
-        {
-            _battlePhase = BattlePhase.Menu;
-            UpdateTimeScale();
+            if (PreparationCancelled || !string.IsNullOrEmpty(error))
+            {
+                _menuError ??= error;
+                SwitchTo(GameState.Menu);
+                return;
+            }
+
+            SwitchTo(GameState.Playing);
         }
 
         internal void SetPaused(object owner, bool paused)
         {
-            if (paused)
-                _pauseOwners.Add(owner);
-            else
+            if (!paused)
                 _pauseOwners.Remove(owner);
-            UpdateTimeScale();
+            else if (IsInState(nameof(GameState.Playing)) || CanFinish(BattleEndReason.Victory))
+                _pauseOwners.Add(owner);
+
+            if (IsBattleActive)
+                RefreshBattleTimeScale();
         }
 
         internal void SetBattleSlowMotion(bool slow)
         {
             _slowMotion = slow && CanOperateBattle;
-            UpdateTimeScale();
+            if (IsBattleActive)
+                RefreshBattleTimeScale();
         }
 
-        private void UpdateTimeScale()
+        internal void ClearBattlePauses()
         {
-            Time.timeScale = _battlePhase == BattlePhase.Menu || CanOperateBattle
-                ? (_slowMotion ? 0.1f : 1f)
-                : 0f;
+            _pauseOwners.Clear();
+            _slowMotion = false;
+        }
+
+        private void RefreshBattleTimeScale()
+        {
+            Time.timeScale = _pauseOwners.Count > 0 ? 0f : _slowMotion ? 0.1f : 1f;
         }
 
         internal void BeginAnchorEnd()
         {
-            _battlePhase = BattlePhase.EndingWithAnchor;
-            UpdateTimeScale();
-            _anchorEndTimer = TimerManager.DelayInvoke(CompleteAnchorEnd, 1.5f, ignoreTimeScale: true);
-        }
-
-        private void CompleteAnchorEnd()
-        {
-            if (_battlePhase == BattlePhase.EndingWithAnchor)
-                EndBattle(BattleEndReason.Anchor);
+            // The save already succeeded. Lock the battle even if a pause owner was added.
+            if (IsBattleActive)
+                BeginFinishing(BattleEndReason.Anchor);
         }
 
         internal void FinishBattle()
         {
-            if (!IsBattleActive)
-                return;
-
-            _battlePhase = BattlePhase.ClaimingVictoryRewards;
-            UpdateTimeScale();
-            CompleteVictory();
-        }
-
-        internal void CompleteVictory()
-        {
-            if (_battlePhase != BattlePhase.ClaimingVictoryRewards || Module.LoadController<TowerController>().HasSkillRewards)
-                return;
-
-            EndReason = BattleEndReason.Victory;
-            RetryResultSave();
-            EndBattle(BattleEndReason.Victory);
+            if (IsBattleActive)
+                BeginFinishing(BattleEndReason.Victory);
         }
 
         internal void Defeat()
         {
-            if (IsBattleActive)
-                EndBattle(BattleEndReason.Defeat);
+            if (!IsBattleActive)
+                return;
+
+            EndReason = BattleEndReason.Defeat;
+            SwitchTo(GameState.Result);
+        }
+
+        private void BeginFinishing(BattleEndReason reason)
+        {
+            EndReason = reason;
+            Time.timeScale = 0f;
+            SwitchTo(GameState.Finishing);
+        }
+
+        internal void CompleteAnchorEnd()
+        {
+            if (CanFinish(BattleEndReason.Anchor))
+                SwitchTo(GameState.Result);
+        }
+
+        internal void CompleteVictory()
+        {
+            if (CanFinish(BattleEndReason.Victory) &&
+                !Module.LoadController<SkillRewardController>().HasSkillRewards)
+                SwitchTo(GameState.Result);
         }
 
         internal void RetryResultSave()
         {
-            if (EndReason == BattleEndReason.Victory)
+            if (EndReason == BattleEndReason.Victory && !LeavingForMenu && IsInState(nameof(GameState.Result)))
                 ResultSaveFailed = !Module.LoadController<SaveLoadController>().TrySaveMagicArchive();
-        }
-
-        private void EndBattle(BattleEndReason reason)
-        {
-            EndReason = reason;
-            SetGameState(GameState.GameEnd);
         }
 
         public void AddReleaseMagicCount()
         {
-            GetGameModel().releaseMagicCount += 1;
+            // Anchor locks battle inside Skill.Release(); the casting code records its cost afterward.
+            if (IsBattleActive || CanFinish(BattleEndReason.Anchor))
+                _model.releaseMagicCount++;
         }
 
         public void AddTransCount(int count)
         {
-            GetGameModel().transCount += count;
+            if (IsBattleActive || CanFinish(BattleEndReason.Anchor))
+                _model.transCount += count;
         }
 
         public void AddKillEnemyCount()
         {
             if (IsBattleActive)
-                GetGameModel().killEnemyCount += 1;
+                _model.killEnemyCount++;
         }
 
-        public void SetGameState(GameState gameState)
+        public void SetFirstState(bool isFirst)
         {
-            _anchorEndTimer?.Abort();
-            _anchorEndTimer = null;
-            _battlePhase = BattlePhase.Inactive;
-            _pauseOwners.Clear();
-            _slowMotion = false;
-            UpdateTimeScale();
-            GetGameModel().gameState = gameState;
-            //装态机的状态修改,并负责启动状态机
-            var fsm = FSMController.GetFSM("GameState");
-            if (fsm == null)
+            _model.isFirst = isFirst;
+        }
+
+        private bool CanFinish(BattleEndReason reason) =>
+            EndReason == reason && _queuedState == null && IsInState(nameof(GameState.Finishing));
+
+        private bool IsInState(string name) => _flow?.GetCurrentStateInfo(0)?.data.name == name;
+
+        private void SwitchTo(GameState state)
+        {
+            // SetInt synchronously calls OnExit and OnEnter in XFFSM. Drain any requests those
+            // callbacks make after the current transition returns; an explicit menu exit wins.
+            if (_queuedState == null || state == GameState.Menu)
+                _queuedState = state;
+            if (_switching)
+                return;
+
+            _switching = true;
+            try
             {
-                RuntimeFSMController RunFsm =
-                    AssetBundleManager.LoadAsset<RuntimeFSMController>(Module.ProjectName, "GameState");
-                fsm = FSMController.StartupFSM("GameState", RunFsm, Module);
+                while (_queuedState is GameState next)
+                {
+                    _queuedState = null;
+                    _flow.SetInt(StateParameter, (int)next);
+                }
             }
-
-            fsm.SetInt("State", (int)gameState);
+            finally
+            {
+                _switching = false;
+                if (IsBattleActive)
+                    RefreshBattleTimeScale();
+            }
         }
-
-        public void SetFirstState(bool b)
-        {
-            GetGameModel().isFirst = b;
-        }
-
-
     }
-
 }

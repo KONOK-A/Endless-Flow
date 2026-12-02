@@ -9,18 +9,30 @@ namespace Games.MainModule.Scripts.Controller
 {
     public class SceneController : XFGameFramework.Controller
     {
+        private Action _abandonPendingLoads;
+
+        public override void OnExit()
+        {
+            _abandonPendingLoads?.Invoke();
+            _abandonPendingLoads = null;
+        }
+
         public void LoadScene(string sceneName, Action onLoaded, Action<string> onFailed)
         {
-            var loadingPanel = Module.LoadPanel<LoadingPanel>(UIType.DontDestroyUI);
+            var loadingPanel = PanelLoadRecovery.TryOpen<LoadingPanel>(Module, UIType.DontDestroyUI);
             var previousScene = SceneManager.GetActiveScene();
             var finished = false;
-            void Finish(string error)
+            void Detach()
             {
-                if (finished)
-                    return;
-
                 finished = true;
                 SceneManager.sceneLoaded -= OnSceneLoaded;
+                _abandonPendingLoads -= Detach;
+            }
+
+            void Finish(string error)
+            {
+                if (finished) return;
+                Detach();
                 FinishSceneLoad(sceneName, loadingPanel, onLoaded, onFailed, error);
             }
 
@@ -42,6 +54,7 @@ namespace Games.MainModule.Scripts.Controller
 
             // Use scene activation rather than polling an operation that may not signal completion.
             SceneManager.sceneLoaded += OnSceneLoaded;
+            _abandonPendingLoads += Detach;
             try
             {
                 // Both core scenes ship in the player and can be reloaded without XFAB's request cache.
@@ -74,6 +87,9 @@ namespace Games.MainModule.Scripts.Controller
 
         private static void FinishSceneLoad(string sceneName, LoadingPanel loadingPanel, Action onLoaded, Action<string> onFailed, string error)
         {
+            // A callback can synchronously unload the module and reuse this pooled panel.
+            if (loadingPanel != null)
+                loadingPanel.Close();
             if (string.IsNullOrEmpty(error))
             {
                 try
@@ -87,8 +103,6 @@ namespace Games.MainModule.Scripts.Controller
                 }
             }
 
-            if (loadingPanel != null)
-                loadingPanel.Close();
             if (!string.IsNullOrEmpty(error))
                 onFailed?.Invoke(error);
         }

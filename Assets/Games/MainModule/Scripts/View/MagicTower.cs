@@ -15,12 +15,6 @@ public class MagicTower : View,IEquippableSkill
     private MagicController MagicController => Module.LoadController<MagicController>();
     public static Vector2 GlobalPos { get; private set; } = Vector2.zero;
 
-    private void Awake()
-    {
-        RegisterEvent<int>(EventConst.ReleaseMagic, ReleaseMagic);
-        RegisterEvent<int>(EventConst.AddNewMagic, AddNewMagic);
-    }
-
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
@@ -38,27 +32,22 @@ public class MagicTower : View,IEquippableSkill
     }
     
 
-    public void InitMagic(List<int> ids)
+    internal void InitializeSpells(MagicArchive archive)
     {
-        
-        //添加初始的几种魔法
-        MagicController.InitMagicDict();
         SkillManager.RemoveSkills(this);
-
-
-        foreach (var id in ids)
-        {
-            SkillManager.AddSkills(this, id);
-            MagicController.AddMagicToDict(id);
-        }
-        
+        MagicController.InitializeProgress(archive);
+        foreach (var id in MagicController.GetCurrentMagics())
+            EquipSpell(id);
         EventManager.TriggerEvent(EventConst.MagicListChange);
     }
 
-    private void AddNewMagic(int id)
+    internal void EquipSpell(int id)
     {
+        // XF inserts the skill before resetting it. A missing list would throw on
+        // both reset and removal, preventing an incomplete round from being closed.
+        if (MagicController.GetMagicInfo(id)?.canbe_released_at_the_same_time == null)
+            throw new InvalidOperationException($"法术 {id} 的并行施法配置缺失。");
         SkillManager.AddSkills(this, id);
-        EventManager.TriggerEvent(EventConst.MagicListChange);
     }
     
     
@@ -66,11 +55,6 @@ public class MagicTower : View,IEquippableSkill
     public bool IsCanRelease()
     {
         return Module?.LoadController<GameController>().CanOperateBattle == true;
-    }
-
-    private void ReleaseMagic(int id)
-    {
-        TryCastMagic(id);
     }
 
     internal string TryCastMagic(int id)

@@ -66,7 +66,8 @@ public class DrawMagicPanel : Panel
         _onChosen = null;
         if (!onChosen(skillId))
         {
-            _onChosen = onChosen;
+            if (isActiveAndEnabled && _cards.Contains(card))
+                _onChosen = onChosen;
             return false;
         }
 

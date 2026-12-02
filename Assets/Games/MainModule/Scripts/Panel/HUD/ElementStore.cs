@@ -62,7 +62,7 @@ public class ElementStore : MonoBehaviour
         _cooldownTimer = cooldown;//冷却开始
         gyButtonImage.fillAmount = 1;
         gyButtonImage.color = new Color(0.2f,0.2f,0.2f,1);
-        Module.LoadController<ElementController>().GY();
+        ElementController.Redistribute();
         Module.LoadController<AudioController>().PlaySound(AduioConst.归元);
     }
 

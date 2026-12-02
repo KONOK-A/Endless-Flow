@@ -1,13 +1,14 @@
-using System;
-using System.Collections.Generic;
 using Games.MainModule.Scripts.Controller;
-using Games.MainModule.Scripts.Utility;
+using Games.MainModule.Scripts.Model;
+using Games.MainModule.Scripts.UI;
 using XFGameFramework;
 
 namespace Games.MainModule
 {
     public class MainModule : Module
     { 
+        internal TipPanel RecoveryDialog { get; set; }
+
         // 当前模块所使用的资源模块名称
         public override string ProjectName => "MainModule";
      
@@ -17,13 +18,21 @@ namespace Games.MainModule
         // 默认启动的场景的名称，如果不需要启动场景保持默认即可
         public override string DefaultStartUpScene => "Menu";
 
-        // 需要预加载的表(仅支持json) key:json文件名称 value:类型
-        public override Dictionary<string, Type> PreloadConfigTables => base.PreloadConfigTables;
-
         // 当模块启动时触发
         public override void OnStart()
         {
-            LoadController<GameController>().SetGameState(GameState.Start);
+            AddModel(new GameModel());
+            AddModel(new TowerModel { Hp = ConfigConst.TowerGradeMaxHp[0] });
+            AddModel(new MagicModel());
+            AddModel(new ElementModel());
+            LoadController<GameController>().StartFlow();
+        }
+
+        protected override void OnClose()
+        {
+            if (RecoveryDialog)
+                RecoveryDialog.Hide();
+            RecoveryDialog = null;
         }
     }
 }

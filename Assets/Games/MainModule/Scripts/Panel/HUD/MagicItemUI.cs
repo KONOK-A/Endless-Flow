@@ -47,23 +47,16 @@ public class MagicItemUI : Panel, ISelectHandler, IPointerEnterHandler, IPointer
 
     private void OnAddMagicExp(int id)
     {
-        if(id == 1000) return;
-        if (MagicSkillID == id)
-        {
-            var magicInfo = Module.LoadController<MagicController>().GetMagicInfo(MagicSkillID);
-            var proficiency = Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillID).proficiency;
-            lvText.text = $"lv.{proficiency.ToString()}";
+        if (id != 1000 && MagicSkillID == id)
+            RefreshProficiency();
+    }
 
-            if (proficiency < ConfigConst.MaxMagicProficiency)
-            {
-                lvImage.fillAmount = Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillID).currentExp /
-                                     (float)ConfigConst.MagicProficiencyExp[proficiency];
-            }
-            else
-            {
-                lvImage.fillAmount = 1;
-            }
-        }
+    private void RefreshProficiency()
+    {
+        var item = Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillID);
+        lvText.text = $"lv.{item.proficiency}";
+        lvImage.fillAmount = item.proficiency >= ConfigConst.MaxMagicProficiency
+            ? 1f : (float)item.currentExp / ConfigConst.MagicProficiencyExp[item.proficiency];
     }
     
     
@@ -112,19 +105,7 @@ public class MagicItemUI : Panel, ISelectHandler, IPointerEnterHandler, IPointer
         else
         {
             var magicInfo = Module.LoadController<MagicController>().GetMagicInfo(MagicSkillID);
-            var proficiency = Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillID).proficiency;
-            lvText.text = $"lv.{proficiency.ToString()}";
-            
-            if (proficiency == 4)
-            {
-                lvImage.fillAmount = 1;
-            }
-            else if(proficiency is < 4 and >= 0)
-            {
-                lvImage.fillAmount =
-                    Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillID).currentExp /
-                    (float)ConfigConst.MagicProficiencyExp[proficiency];
-            }
+            RefreshProficiency();
 
             iconImage.sprite = icons[MagicSkillID - 1001];
             nameText.text = magicInfo.skill_name;

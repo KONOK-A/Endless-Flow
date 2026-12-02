@@ -3,81 +3,20 @@ using XFGameFramework.Overlap;
 public class Enemy_2 : EnemyBase
 {
     public OverlapCircle2D overlapCircle;
-    private float _moveSpeed = 0.55f;
-    protected override float BaseMoveSpeed => _moveSpeed;
+    protected override float BaseMoveSpeed => 0.55f;
     
     
+    private static readonly (int Health, int Attack)[] StatsByGrade =
+    {
+        (4, 1), (8, 1), (12, 2), (16, 3),
+        (20, 4), (30, 5), (40, 6), (50, 8),
+        (60, 11), (70, 15), (100, 20), (160, 25),
+        (230, 30), (310, 35), (400, 40), (600, 50),
+    };
+
     protected override void InitializeLevel()
     {
-        switch (PlayerLevel)
-        {
-            case 0:
-                Health = 2;
-                AttackPower = 1;
-                break;
-            case 1:
-                Health = 4;
-                AttackPower = 1;
-                break;
-            case 2:
-                Health = 6;
-                AttackPower = 2;
-                break;
-            case 3:
-                Health = 8;
-                AttackPower = 3;
-                break;
-            case 4:
-                Health = 10;
-                AttackPower = 4;
-                break;
-            case 5:
-                Health = 15;
-                AttackPower = 5;
-                break;
-            case 6:
-                Health = 20;
-                AttackPower = 6;
-                break;
-            case 7:
-                Health = 25;
-                AttackPower = 8;
-                break;
-            case 8:
-                Health = 30;
-                AttackPower = 11;
-                break;
-            case 9:
-                Health = 35;
-                AttackPower = 15;
-                break;
-            case 10:
-                Health = 50;
-                AttackPower = 20;
-                break;
-            case 11:
-                Health = 80;
-                AttackPower = 25;
-                break;
-            case 12:
-                Health = 115;
-                AttackPower = 30;
-                break;
-            case 13:
-                Health = 155;
-                AttackPower = 35;
-                break;
-            case 14:
-                Health = 200;
-                AttackPower = 40;
-                break;
-            case 15:
-                Health = 300;
-                AttackPower = 50;
-                break;
-        }
-
-        Health *= 2;
+        (Health, AttackPower) = StatsByGrade[PlayerLevel];
     }
 
     protected override void Attack()
