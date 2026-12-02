@@ -1,3 +1,4 @@
+using Games.MainModule.Scripts.Controller;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using XFGameFramework;
@@ -8,17 +9,23 @@ public class TeachPanel : Panel
     {
         base.OnEnable();
         transform.SetAsLastSibling();
-        Time.timeScale = 0;
+    }
+
+    public override void OnLoaded(params object[] param)
+    {
+        base.OnLoaded(param);
+        Module.LoadController<GameController>().SetPaused(this, true);
     }
 
     protected override void OnDisable()
     {
         transform.SetAsFirstSibling();
         var scene = SceneManager.GetActiveScene();
+        var game = Module?.LoadController<GameController>();
         TimerManager.DelayInvoke(() =>
         {
             if (scene == SceneManager.GetActiveScene() && (this == null || !isActiveAndEnabled))
-                Time.timeScale = 1;
+                game?.SetPaused(this, false);
         }, 0.2f, ignoreTimeScale: true);
         base.OnDisable();
     }

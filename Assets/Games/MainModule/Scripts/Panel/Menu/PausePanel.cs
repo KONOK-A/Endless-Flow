@@ -1,30 +1,32 @@
-using System;
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
-using UnityEngine;
 using XFGameFramework;
 
 namespace Games.MainModule.UI.PausePanel
 {
     public class PausePanel : Panel
     {
+        private GameController _gameController;
+
+        public override void OnLoaded(params object[] param)
+        {
+            base.OnLoaded(param);
+            _gameController = Module.LoadController<GameController>();
+            _gameController.SetPaused(this, true);
+        }
+
         protected override void OnEnable()
         {
             base.OnEnable();
-            Time.timeScale = 0;
             transform.SetAsLastSibling();
         }
 
         protected override void OnDisable()
         {
             base.OnDisable();
-            Time.timeScale = 1;
+            _gameController?.SetPaused(this, false);
+            _gameController = null;
             transform.SetAsFirstSibling();
-        }
-
-        private void Update()
-        {
-            Time.timeScale = 0;
         }
 
         public void OnBtnBackClick()
@@ -33,13 +35,13 @@ namespace Games.MainModule.UI.PausePanel
         }
         public void OnBtnMenuClick()
         {
-            Close();
             Module.LoadController<GameController>().SetGameState(GameState.Start);
+            Close();
         }
 
         public void OnBtnSettingClick()
         {
-            Module.LoadPanel<SettingPanel.SettingPanel>();
+            SettingPanel.SettingPanel.Show(Module);
         }
         
     }

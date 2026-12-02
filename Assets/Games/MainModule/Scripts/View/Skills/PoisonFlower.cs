@@ -1,5 +1,4 @@
 ﻿using Games.MainModule.Scripts.Const;
-using Games.MainModule.Scripts.Controller;
 using UnityEngine;
 using XFGameFramework;
 using XFGameFramework.Overlap;
@@ -9,43 +8,40 @@ public class PoisonFlower : MagicObject
 {
     public Animator animator;
     public OverlapCircle2D overlapCircle;
-    protected override int MagicID => 1006;
     private Timer _damageTimer;
     
     
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        overlapCircle.Running = false;
         Module.LoadController<AudioController>().PlaySound(AduioConst.毒花放);
         animator.Play("Show");
         _damageTimer = TimerManager.RepeatInvoke(gameObject, HurtAndTieEnemies, 1f, ignoreTimeScale: false);
         //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Hide, MagicSkillData.durations[Proficiency - 1], ignoreTimeScale: false);
-        //生成时就造成一次伤害和束缚一次
+        TimerManager.DelayInvoke(gameObject, Hide, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
+    }
+
+    internal void StartEffects()
+    {
         HurtAndTieEnemies();
-        
     }
 
     private void HurtAndTieEnemies()
     {
+        if (!IsCastActive || !IsBattleActive || !RefreshOverlap(overlapCircle)) return;
+
         //造成伤害
         foreach (var hit in overlapCircle.Results)
         {
-            Debug.Log(hit.collider.gameObject.name);
-            if (hit.collider.gameObject.CompareTag("Enemy") &&
-                hit.collider.TryGetComponent<EnemyBase>(out var enemy))
-            {
-                enemy.TakeDamage(MagicSkillData.skillValue1[Proficiency - 1]);
-            }
+            if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
+                enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
         }
         //造成束缚
         foreach (var hit in overlapCircle.Results)
         {
-            if (hit.collider.gameObject.CompareTag("Enemy") &&
-                hit.collider.TryGetComponent<EnemyBase>(out var enemy))
-            {
-                enemy.SetHold(MagicSkillData.skillValue2[Proficiency - 1]);
-            }
+            if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
+                enemy.SetHold(MagicSkillData.skillValue2[ProficiencyIndex]);
         }
     }
 
@@ -53,13 +49,16 @@ public class PoisonFlower : MagicObject
     {
         animator.Play("Hide");
         _damageTimer?.Abort();
+        _damageTimer = null;
         TimerManager.DelayInvoke(gameObject, Close, 0.45f, ignoreTimeScale: false);
     }
 
     public override void Close()
     {
         _damageTimer?.Abort();
-        overlapCircle.Results.Clear();
+        _damageTimer = null;
+        if (overlapCircle)
+            overlapCircle.Results.Clear();
         base.Close();
     }
     

@@ -11,9 +11,9 @@ public class WaterWaveSkill : SkillBase
         var tower = Releaser as MagicTower;
         if (tower != null)
         {
-            var waterWave = tower.Module.LoadView<WaterWave>(null, MagicSkillData);
             var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
                 .proficiency;
+            var waterWave = tower.Module.LoadView<WaterWave>(null, MagicSkillData, proficiency);
             waterWave.DisableMove().Position2D(tower.Position2D()).SetScale(MagicSkillData.range[proficiency]);
         }
     }

@@ -10,16 +10,16 @@ public class CobWall : MagicObject
     public Sprite[] sprites;
     private float _hp;
     private float _hpMax;
-    protected override int MagicID => 1004;
+    public override bool BlocksEnemyProjectiles => true;
     private Timer _lifetime;
 
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
         //60s后自动销毁
-        _lifetime = TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[Proficiency - 1], ignoreTimeScale: false);
+        _lifetime = TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
         //根据熟练度设置血量
-        _hp = MagicSkillData.skillValue1[Proficiency - 1];
+        _hp = MagicSkillData.skillValue1[ProficiencyIndex];
         _hpMax = _hp;
         GetComponent<Animator>().enabled = true;
         Module.LoadController<AudioController>().PlaySound(AduioConst.地震);
@@ -32,6 +32,7 @@ public class CobWall : MagicObject
 
     public override void TakeDamage(float damage)
     {
+        if (!IsCastActive || !IsBattleActive) return;
         _hp -= damage;
         if (_hp >= _hpMax * 0.7)
         {

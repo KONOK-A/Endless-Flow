@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Games.MainModule.Scripts.Controller;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using XFGameFramework;
@@ -14,13 +15,15 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
     private void OnEnable()
     {
         EventManager.AddEvent(EventConst.ElementStoreChange, UpdateItemUI);
-        EventManager.AddEvent<int>(EventConst.SelectMagic, OnMagicItemSelected);
+        EventManager.AddEvent<int>(EventConst.SelectMagic, ShowSelection);
     }
 
     private void OnDisable()
     {
         EventManager.RemoveEvent(EventConst.ElementStoreChange, UpdateItemUI);
-        EventManager.RemoveEvent<int>(EventConst.SelectMagic, OnMagicItemSelected);
+        EventManager.RemoveEvent<int>(EventConst.SelectMagic, ShowSelection);
+        if (_isMonitor)
+            Module?.LoadController<GameController>().SetBattleSlowMotion(false);
         ClearMagicItemUI();
     }
     
@@ -71,7 +74,7 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
         }
     }
 
-    private void OnMagicItemSelected(int magicID)
+    internal void ShowSelection(int magicID)
     {
         foreach (var item in _magicItemUIList)
         {
@@ -89,11 +92,13 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
     
     public void OnPointerEnter(PointerEventData eventData)
     {
-        Time.timeScale = 0.1f;
+        if (_isMonitor)
+            Module?.LoadController<GameController>().SetBattleSlowMotion(true);
     }
 
     public void OnPointerExit(PointerEventData eventData)
     {
-        Time.timeScale = 1f;
+        if (_isMonitor)
+            Module?.LoadController<GameController>().SetBattleSlowMotion(false);
     }
 }

@@ -65,18 +65,35 @@ public class MagicTower : View,IEquippableSkill
 
     public bool IsCanRelease()
     {
-        return true;
+        return Module?.LoadController<GameController>().CanOperateBattle == true;
     }
 
     private void ReleaseMagic(int id)
     {
-        if (!Skills.TryGetValue(id, out var skill) || skill.SkillData is not MagicSkillData info)
-            return;
+        TryCastMagic(id);
+    }
 
+    internal string TryCastMagic(int id)
+    {
+        if (!IsCanRelease())
+            return "当前不能施法。";
+        if (!Skills.TryGetValue(id, out var skill) || skill.SkillData is not MagicSkillData info)
+            return "请先选择法术。";
+
+        if (skill.ReleaseSkillStatus != ReleaseSkillStatus.Success)
+            return "法术尚未就绪。";
         var elements = Module.LoadController<ElementController>();
-        if (!elements.CheckMagicCanRelease(info.dissipativeElements) ||
-            skill.Release() != ReleaseSkillStatus.Success)
-            return;
+        if (!elements.CheckMagicCanRelease(info.dissipativeElements))
+            return "元素不足，无法施法。";
+        if (skill is FireBallSkill or SilverSwordSkill or MistySkill or RollStoneSkill or SwordType3Skill or FireCloudSkill &&
+            !EnemyGenerator.HasLivingEnemy())
+            return "没有可攻击的目标。";
+
+        // Reject an unwritable anchor before XF starts the skill or any costs are applied.
+        if (skill is AnchorMagicSkill && !Module.LoadController<SaveLoadController>().TrySaveMagicArchive())
+            return "存档失败。原有存档已保留，请重试。";
+        if (skill.Release() != ReleaseSkillStatus.Success)
+            return "法术尚未就绪。";
 
         elements.ApplyMagicElements(info);
         Module.LoadController<AudioController>().PlaySound(AduioConst.施术);
@@ -84,5 +101,6 @@ public class MagicTower : View,IEquippableSkill
         var game = Module.LoadController<GameController>();
         game.AddTransCount(info.dissipativeElements.Sum(element => element.count));
         game.AddReleaseMagicCount();
+        return null;
     }
 }

@@ -55,7 +55,8 @@ public class ElementStore : MonoBehaviour
 
     public void GyStart()
     {
-        if(_isGying) return;
+        if (_isGying || !Module.LoadController<GameController>().CanOperateBattle)
+            return;
         _isGying = true;
         gyButton.interactable = false;
         _cooldownTimer = cooldown;//冷却开始

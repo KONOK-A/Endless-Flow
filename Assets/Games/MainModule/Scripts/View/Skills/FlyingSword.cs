@@ -1,17 +1,14 @@
 ﻿using UnityEngine;
-using Games.MainModule.Scripts.Utility;
 using XFGameFramework;
 
 public class FlyingSword : MagicObject
 {
     public TrailRenderer trailRenderer;
     public float rotateAngle;
-    private EnemyBase _target;
-    protected override int MagicID => 1009;
     
     public FlyingSword SetTarget(EnemyBase target)
     {
-        _target = target;
+        SetTrackingTarget(target);
         return this;
     }
 
@@ -25,34 +22,24 @@ public class FlyingSword : MagicObject
     {
         base.OnLoaded(param);
         //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[Proficiency - 1], ignoreTimeScale: false);
+        TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
         trailRenderer.Clear();
     }
 
     private void Update()
     {
 
-        if (_target == null || (_target != null && _target.IsDead))
-        {
-            _target = EnemyGenerator.GetClosestEnemy();
-        }
-
-        if (!_target) return;
-        var targetDir = transform.DirectionTo(_target).normalized;
-        var currentAngle = Direction.ToAngle();
-        var angle = Vector2.SignedAngle(Direction, targetDir);
-        var sign = Mathf.Sign(angle);
-        currentAngle += sign * Time.deltaTime * rotateAngle;
-        Direction = currentAngle.AngleToDirection2D().normalized;
-        transform.up = -Direction;
+        var target = GetTrackingTarget();
+        if (target && TurnTowards(target, rotateAngle))
+            transform.up = -Direction;
     }
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Enemy") && other.TryGetComponent<EnemyBase>(out var enemy))
+        if (IsCastActive && EnemyBase.TryGetLivingEnemy(other, out var enemy))
         {
             //造成一次伤害
-            enemy.TakeDamage(MagicSkillData.skillValue1[Proficiency - 1]);
+            enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
         }
     }
 }

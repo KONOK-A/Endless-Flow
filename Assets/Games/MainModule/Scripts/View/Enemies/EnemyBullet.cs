@@ -1,3 +1,4 @@
+using Games.MainModule.Scripts.Controller;
 using UnityEngine;
 using XFGameFramework;
 
@@ -28,16 +29,30 @@ public class EnemyBullet : View
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Player") && other.TryGetComponent<MagicTower>(out _))
+        if (!_isMoving || !isActiveAndEnabled || !other || !other.isActiveAndEnabled ||
+            Module?.LoadController<GameController>().IsBattleActive != true)
+            return;
+
+        if (other.CompareTag("Player") && other.TryGetComponent<MagicTower>(out var tower) &&
+            tower.isActiveAndEnabled)
         {
+            _isMoving = false;
             Module.LoadController<TowerController>().ReduceTowerHp(_damage);
             Close();
         }
-        else if (other.CompareTag("Magic") && other.TryGetComponent<MagicObject>(out var magicObject))
+        else if (other.TryGetComponent<MagicObject>(out var magicObject) &&
+                 magicObject.IsCastActive && magicObject.BlocksEnemyProjectiles)
         {
-            magicObject?.TakeDamage(_damage);
+            _isMoving = false;
+            magicObject.TakeDamage(_damage);
             Close();
         }
+    }
+
+    public override void Close()
+    {
+        _isMoving = false;
+        base.Close();
     }
 
     public EnemyBullet InitBullet(Vector2 dir, float speed, int damage)

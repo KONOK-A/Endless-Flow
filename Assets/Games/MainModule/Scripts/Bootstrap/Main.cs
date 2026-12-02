@@ -1,7 +1,9 @@
 using System.Collections;
 using Games.MainModule.Scripts.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using XFABManager;
+using XFFSM;
 using XFGameFramework;
 
 namespace Games.MainModule.Scripts
@@ -13,15 +15,43 @@ namespace Games.MainModule.Scripts
 
         public IEnumerator Start()
         {
-            yield return StartCoroutine(ReadyMainModuleRes());
-            //启动模块
-            StartUpModuleRequest request = ModuleManager.StartUpModule<MainModule>();
-            yield return request;
-            if (!string.IsNullOrEmpty(request.error))
+            yield return ReadyMainModuleRes();
+
+            // 模块启动会先切换场景，保留启动界面以便显示切换后的错误。
+            Canvas startupCanvas = tipPanel.GetComponentInParent<Canvas>(true);
+            DontDestroyOnLoad(gameObject);
+            DontDestroyOnLoad(startupCanvas.gameObject);
+            startupCanvas.sortingOrder = short.MaxValue;
+            startUpPanel.ShowTip("正在启动游戏...");
+
+            while (true)
             {
+                StartUpModuleRequest request = ModuleManager.StartUpModule<MainModule>();
+                yield return request;
+                if (string.IsNullOrEmpty(request.error))
+                    break;
+
                 Debug.LogErrorFormat("主模块启动失败:{0}", request.error);
+                yield return WaitForConfirmation("启动提示", "主模块启动失败，请重试！", "再试一次");
+
+                // 等状态机退出后再回收模块，退出回调仍可能访问模块。
+                FSMController.RemoveFSM("GameState");
+                yield return null;
+                ModuleManager.CloseModule<MainModule>();
             }
 
+            Destroy(startupCanvas.gameObject);
+            Destroy(gameObject);
+        }
+
+        private IEnumerator WaitForConfirmation(string title, string content, string confirmText)
+        {
+            if (EventSystem.current == null)
+                new GameObject("EventSystem", typeof(EventSystem), typeof(StandaloneInputModule));
+
+            tipPanel.ShowTips(title, content, tipPanel.Hide, () => Application.Quit(),
+                btnConfirmText: confirmText, btnCancelText: "退出游戏");
+            yield return new WaitWhile(() => tipPanel.gameObject.activeSelf);
         }
 
         private IEnumerator ReadyMainModuleRes()
@@ -34,11 +64,7 @@ namespace Games.MainModule.Scripts
                 if (!string.IsNullOrEmpty(requestCheckRes.error))
                 {
                     Debug.LogErrorFormat("检测资源更新失败，请重试 {0}", requestCheckRes.error);
-                    //ShowTip
-                    string Content = string.Format("资源检测失败，请检测网络后重试!");
-                    tipPanel.ShowTips("更新提示", Content, () => tipPanel.Hide(), () => Application.Quit(), true, "再试一次",
-                        "退出游戏");
-                    yield return new WaitWhile(() => tipPanel.gameObject.activeSelf == true);
+                    yield return WaitForConfirmation("更新提示", "资源检测失败，请检测网络后重试！", "再试一次");
                     continue;
                 }
 
@@ -46,13 +72,10 @@ namespace Games.MainModule.Scripts
 
                 if (requestCheckRes.result.updateSize > 0)
                 {
-                    //ShowTip
                     string updateSize = StringTools.FormatByte(requestCheckRes.result.updateSize);
-                    string Content = string.Format("检测到资源需要更新！\n大小：{0} 版本：{1}", requestCheckRes.result.version,
+                    string content = string.Format("检测到资源需要更新！\n大小：{0} 版本：{1}", requestCheckRes.result.version,
                         updateSize);
-                    tipPanel.ShowTips("更新提示", Content, () => tipPanel.Hide(), () => Application.Quit(), true,
-                        "更新资源", "退出游戏");
-                    yield return new WaitWhile(() => tipPanel.gameObject.activeSelf == true);
+                    yield return WaitForConfirmation("更新提示", content, "更新资源");
                 }
 
                 //准备资源
@@ -91,15 +114,9 @@ namespace Games.MainModule.Scripts
                     break;
                 }
 
-                {
-                    Debug.LogErrorFormat("资源准备失败，请重试 {0}", requestCheckRes.error);
-                    //ShowTip
-                    string Content = "资源准备失败，请检测网络后重试!";
-                    tipPanel.ShowTips("更新提示", Content, () => tipPanel.Hide(), () => Application.Quit(), true, "再试一次",
-                        "退出游戏");
-                    yield return new WaitWhile(() => tipPanel.gameObject.activeSelf == true);
-                    yield return new WaitForSecondsRealtime(2f);
-                }
+                Debug.LogErrorFormat("资源准备失败，请重试 {0}", requestReadyRes.error);
+                yield return WaitForConfirmation("更新提示", "资源准备失败，请检测网络后重试！", "再试一次");
+                yield return new WaitForSecondsRealtime(2f);
             }
         }
     }

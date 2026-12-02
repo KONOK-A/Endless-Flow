@@ -19,15 +19,10 @@ namespace Games.MainModule.Scripts.UI
         private Button Btn_Confirm;
         [SerializeField]
         private Button Btn_Cancel;
-        private void Awake()
-        {
-            Hide();
-        }
 
         public void ShowTips(string Title, string Content, UnityAction onConfirm = null, UnityAction onCancel = null,
             bool isShowCancel = true, string btnConfirmText = "确定", string btnCancelText = "取消")
         {
-            gameObject.SetActive(true);
             this.Title.text = Title;
             this.Content.text = Content;
             Btn_Confirm.onClick.RemoveAllListeners();
@@ -38,12 +33,24 @@ namespace Games.MainModule.Scripts.UI
             }
             if (onCancel != null)
             {
-                Btn_Cancel.onClick.AddListener(onConfirm);
+                Btn_Cancel.onClick.AddListener(onCancel);
             }
             Btn_Confirm_Text.text = btnConfirmText;
             Btn_Cancel_Text.text = btnCancelText;
 
+            Btn_Confirm.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnRight = isShowCancel ? Btn_Cancel : null
+            };
+            Btn_Cancel.navigation = new Navigation
+            {
+                mode = Navigation.Mode.Explicit,
+                selectOnLeft = Btn_Confirm
+            };
             Btn_Cancel.gameObject.SetActive(isShowCancel);
+            gameObject.SetActive(true);
+            Btn_Confirm.Select();
         }
 
         public void Hide()

@@ -20,8 +20,9 @@ public class PoisonFlowerSkill : SkillBase
             var posList = RandomPosGenerater.GetRandomPositionsInCircle(6,tower.Position2D(), count);
             foreach (var pos in posList)
             {
-                var flower = tower.Module.LoadView<PoisonFlower>(null, MagicSkillData);
+                var flower = tower.Module.LoadView<PoisonFlower>(null, MagicSkillData, proficiency);
                 flower.DisableMove().Position2D(pos).SetScale(MagicSkillData.range[proficiency]);
+                flower.StartEffects();
             }
         }
     }

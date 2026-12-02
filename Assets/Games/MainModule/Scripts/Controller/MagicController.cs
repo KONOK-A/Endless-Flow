@@ -9,7 +9,6 @@ using XFGameFramework.SkillSystem;
 
 public class MagicController : Controller
 {
-    private TowerController TowerController => Module.LoadController<TowerController>();
     private MagicModel MagicModel => GetMagicModel();
     private MagicModel GetMagicModel()
     {
@@ -60,11 +59,11 @@ public class MagicController : Controller
         return false;
     }
 
-    public List<int> GetDrawMagics()
+    public List<int> GetDrawMagics(int towerGrade)
     {
         List<int> drawMagics = new List<int>();
         int count = 3;
-        if (TowerController.TowerGrade <= 5)
+        if (towerGrade <= 5)
         {
             foreach (var skill in MagicModel.MagicConfig.skills)
             {
@@ -96,7 +95,7 @@ public class MagicController : Controller
                 }
             }
         }
-        else if (TowerController.TowerGrade <= 10)
+        else if (towerGrade <= 10)
         {
             //先获取已有熟练度未满的
             foreach (var magicItem in MagicModel.CurrentMagicDict.Values)
@@ -131,7 +130,7 @@ public class MagicController : Controller
                 }
             }
         }
-        else if(TowerController.TowerGrade <= 15)
+        else if (towerGrade <= 15)
         {
             //完全随机获取
             var canSelectMagics = MagicModel.MagicConfig.skills.Where(skill =>
@@ -223,16 +222,14 @@ public class MagicController : Controller
         return true;
     }
 
-    public void AddMagicGrade(int magicID)
+    public bool AddMagicGrade(int magicID)
     {
-        if(magicID == 1000) return;
+        if (magicID == 1000) return false;
         var magicModel = GetMagicModel();
-        if(!magicModel.CurrentMagicDict.TryGetValue(magicID, out var magicItem)) return;
-        if(magicItem == null) return;
-        if (magicItem.proficiency >= ConfigConst.MaxMagicProficiency)
-        {
-            return;
-        }
+        if (!magicModel.CurrentMagicDict.TryGetValue(magicID, out var magicItem) ||
+            magicItem == null || magicItem.proficiency >= ConfigConst.MaxMagicProficiency)
+            return false;
+
         magicItem.proficiency += 1;
         if (magicItem.proficiency == ConfigConst.MaxMagicProficiency)
         {
@@ -240,6 +237,7 @@ public class MagicController : Controller
         }
 
         EventManager.TriggerEvent(EventConst.AddMagicExp, magicID);
+        return true;
     }
 
     public MagicSkillData GetMagicInfo(int magicID)

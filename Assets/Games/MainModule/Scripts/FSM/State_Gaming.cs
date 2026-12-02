@@ -39,6 +39,22 @@ namespace Games.MainModule.FSM.States
             //加载配置
             // 加载技能配表
             var config = AssetBundleManager.LoadAsset<SkillsConfig>(_mainModule.ProjectName, "SkillsConfig");
+            if (config == null)
+            {
+                ReturnToMenu("法术配置加载失败。");
+                return;
+            }
+
+            var game = _mainModule.LoadController<GameController>();
+            var archive = game.IsContinue
+                ? _mainModule.LoadController<SaveLoadController>().LoadCurrentArchive(config, out _)
+                : null;
+            if (game.IsContinue && archive == null)
+            {
+                ReturnToMenu("无法继续游戏：存档已丢失或与当前法术配置不匹配。");
+                return;
+            }
+
             // 添加到技能系统
             SkillManager.AddConfig(config);
             //添加到魔法数据中
@@ -46,15 +62,21 @@ namespace Games.MainModule.FSM.States
             //初始化魔法元素量
             _mainModule.LoadController<ElementController>().InitElements(3);
             //加载游戏场景
-            _mainModule.LoadController<SceneController>().LoadScene("Game", InitGameScene);
+            _mainModule.LoadController<SceneController>().LoadScene("Game", () => InitGameScene(archive), ReturnToMenu);
         }
 
-        private void InitGameScene()
+        private void ReturnToMenu(string error)
+        {
+            var game = _mainModule.LoadController<GameController>();
+            game.MenuError = error;
+            game.SetGameState(GameState.Start);
+        }
+
+        private void InitGameScene(MagicArchive archive)
         {
             //加载塔
             var tower = _mainModule.LoadView<MagicTower>("MagicTower").Position2D(new Vector2(3.8f, -0.5f));
             var game = _mainModule.LoadController<GameController>();
-            var archive = game.IsContinue ? _mainModule.LoadController<SaveLoadController>().LoadCurrentArchive() : null;
             if (archive == null)
             {
                 game.IsContinue = false;
@@ -81,6 +103,7 @@ namespace Games.MainModule.FSM.States
                 _mainModule.LoadPanel<TeachPanel>();
             }
 
+            game.BeginBattle();
             FightStart();
         }
 
@@ -92,6 +115,7 @@ namespace Games.MainModule.FSM.States
 
         public override void OnExit()
         {
+            _mainModule.LoadController<TowerController>().ClearSkillRewards();
             _enemyGenerator?.Pause();
             if (_enemyGenerator != null)
             {

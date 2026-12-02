@@ -17,7 +17,6 @@ public class EnemyGenerateItem
 {
     public EnemyType enemyType;
     public int count;
-    public int RemainCount { get; set; }
 }
     
 [Serializable]

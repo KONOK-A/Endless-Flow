@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Games.MainModule.Scripts.Controller;
 using Games.MainModule.UI.ToastPanel;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,8 +14,8 @@ public class MagicCircle : MonoBehaviour
     [SerializeField] private ElementTextBinding[] gainTexts = Array.Empty<ElementTextBinding>();
     private int _currentSkillId;
     private MagicSkillData _magicInfo;
+    internal int SelectedSkillId => _currentSkillId;
     public Module Module { get; set; }
-    private ElementController ElementController => Module.LoadController<ElementController>();
     private MagicController MagicController => Module.LoadController<MagicController>();
 
     private void OnEnable()
@@ -27,8 +28,10 @@ public class MagicCircle : MonoBehaviour
         EventManager.RemoveEvent<int>(EventConst.SelectMagic, OnSelectMagic);
     }
 
-    private void Start()
+    internal void ResetSelection()
     {
+        _currentSkillId = 0;
+        _magicInfo = null;
         UpdateTexts(costTexts, null);
         UpdateTexts(gainTexts, null);
     }
@@ -46,27 +49,13 @@ public class MagicCircle : MonoBehaviour
     {
         _currentSkillId = id;
         _magicInfo = MagicController.GetMagicInfo(_currentSkillId);
-        //检验魔法是否可以释放
-        CheckRelease();
-        //更新显示的视图
         UpdateView();
-    }
-
-    //检验魔法是否可以释放
-    private bool CheckRelease()
-    {
-        var value = true;
-        value = _magicInfo != null && ElementController.CheckMagicCanRelease(_magicInfo.dissipativeElements);
-        return value;
     }
 
     private void UpdateView()
     {
-        //检查一下是否查询过了
-        _magicInfo ??= MagicController.GetMagicInfo(_currentSkillId);
-        if (_magicInfo is null) return;
-        UpdateTexts(costTexts, _magicInfo.dissipativeElements);
-        UpdateTexts(gainTexts, _magicInfo.generateElements);
+        UpdateTexts(costTexts, _magicInfo?.dissipativeElements);
+        UpdateTexts(gainTexts, _magicInfo?.generateElements);
     }
 
     private static void UpdateTexts(ElementTextBinding[] bindings, List<Element> amounts)
@@ -83,12 +72,12 @@ public class MagicCircle : MonoBehaviour
 
     public void ReleaseMagic()
     {
-        //保险
-        if (!CheckRelease())
-        {
-            Module.LoadPanel<ToastPanel>().SetView("无法供应所选法术需要的元素，无法施法!", 1);
+        if (!Module.LoadController<GameController>().CanOperateBattle)
             return;
-        }
-        EventManager.TriggerEvent(EventConst.ReleaseMagic, _currentSkillId);
+
+        var tower = Module.GetView<MagicTower>();
+        var error = tower != null ? tower.TryCastMagic(_currentSkillId) : "当前不能施法。";
+        if (error != null)
+            (Module.GetView<ToastPanel>() ?? Module.LoadPanel<ToastPanel>()).SetView(error);
     }
 }

@@ -49,7 +49,7 @@ MonoBehaviour:
     m_Bits: 384
   detectionNumber: 10
   updateModel: 0
-  runOnAwake: 1
+  runOnAwake: 0
   Results: []
   onColliderEnter:
     m_PersistentCalls:

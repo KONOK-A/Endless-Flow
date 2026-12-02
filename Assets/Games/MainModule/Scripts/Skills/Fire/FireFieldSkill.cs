@@ -15,9 +15,10 @@ public class FireFieldSkill : SkillBase
             var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
                 .proficiency;
             var field = tower.Module.LoadView<FireField>(proficiency >= 3 ? "FireFieldBig" : "FireField", null,
-                MagicSkillData);
+                MagicSkillData, proficiency);
 
             field.DisableMove().Position2D(tower.Position2D());
+            field.StartEffects();
         }
     }
 }

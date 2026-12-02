@@ -1,30 +1,24 @@
-﻿using Games.MainModule.Scripts.Const;
-using Games.MainModule.Scripts.Controller;
-using UnityEngine;
+﻿using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 
 public class SmokeExplosion : Explosion
 {
     private MagicSkillData _magicSkillData;
-    private int _proficiency;
+    private int _proficiencyIndex;
 
-    protected override void PlayFX()
+    public override void OnLoaded(params object[] param)
     {
-        Module.LoadController<AudioController>().PlaySound(AduioConst.火焰爆炸);
+        _magicSkillData = param.Length > 0 ? param[0] as MagicSkillData : null;
+        _proficiencyIndex = param.Length > 1 && param[1] is int index ? index : 0;
+        base.OnLoaded(param);
     }
 
-    public SmokeExplosion SetMagicData(MagicSkillData magicData,int proficiency)
+    protected override void OnAnimationFinished()
     {
-        _magicSkillData = magicData;
-        _proficiency = proficiency - 1;
-        Debug.Log(_proficiency + "SmokeExplosion");
-        return this;
-    }
-    public override void Close()
-    {
-        //生成一片烟雾
-        Module.LoadView<Smoke>(null, _magicSkillData).DisableMove().Position2D(transform.position)
-            .SetScale(_magicSkillData.range[_proficiency]);
-        base.Close();
+        if (_magicSkillData == null || Module?.LoadController<GameController>().IsBattleActive != true) return;
+
+        var smoke = Module.LoadView<Smoke>(null, _magicSkillData, _proficiencyIndex);
+        smoke.DisableMove().Position2D(this.Position2D()).SetScale(_magicSkillData.range[_proficiencyIndex]);
+        smoke.StartEffects();
     }
 }

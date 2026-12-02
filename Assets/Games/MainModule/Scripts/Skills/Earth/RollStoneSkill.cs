@@ -16,10 +16,10 @@ public class RollStoneSkill : SkillBase
         {
             var target = EnemyGenerator.GetClosestEnemy();
             if(target == null) return;
-            var stone = tower.Module.LoadView<RollStone>(null,MagicSkillData);
             var dir = tower.DirectionTo(target);
             var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
                 .proficiency;
+            var stone = tower.Module.LoadView<RollStone>(null, MagicSkillData, proficiency);
             stone.SetMove(dir, 4f).Position2D(tower.Position2D()).SetScale(MagicSkillData.range[proficiency]);
         }
     }

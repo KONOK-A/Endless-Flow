@@ -8,14 +8,16 @@ public class Dissolve : View
     private static readonly int Color = Shader.PropertyToID("_Color");
     private static readonly int Fade = Shader.PropertyToID("_Fade");
     public Color DissolveColor;
-    private Material _materialInstance;
+    private SpriteRenderer _renderer;
+    private MaterialPropertyBlock _properties;
 
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
-        _materialInstance = Instantiate(Material);
-        GetComponent<SpriteRenderer>().sharedMaterial = _materialInstance;
-        _materialInstance.SetColor(Color, DissolveColor);
+        _renderer ??= GetComponent<SpriteRenderer>();
+        _properties ??= new MaterialPropertyBlock();
+        _renderer.sharedMaterial = Material;
+        _properties.SetColor(Color, DissolveColor);
         StartCoroutine(FadeOut());
     }
 
@@ -26,7 +28,8 @@ public class Dissolve : View
         while (elapsed < duration)
         {
             var progress = elapsed / duration;
-            _materialInstance.SetFloat(Fade, 1f - progress);
+            _properties.SetFloat(Fade, 1f - progress);
+            _renderer.SetPropertyBlock(_properties);
             transform.localScale = Vector3.one * (1f + progress * 0.5f);
             yield return null;
             elapsed += Time.deltaTime;
@@ -39,10 +42,7 @@ public class Dissolve : View
     {
         base.OnDisable();
         StopAllCoroutines();
-        if (_materialInstance == null)
-            return;
-        GetComponent<SpriteRenderer>().sharedMaterial = Material;
-        Destroy(_materialInstance);
-        _materialInstance = null;
+        if (_renderer != null)
+            _renderer.SetPropertyBlock(null);
     }
 }

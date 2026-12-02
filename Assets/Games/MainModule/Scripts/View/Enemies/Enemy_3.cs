@@ -23,19 +23,17 @@ public class Enemy_3 : EnemyBase
     {
         get
         {
-            var canAttack = false;
+            if (!overlapCircle || !overlapCircle.isActiveAndEnabled) return false;
 
             foreach (var hit in overlapCircle.Results)
             {
-                if (hit.collider.gameObject.CompareTag("Player") &&
-                    hit.collider.gameObject.TryGetComponent<MagicTower>(out _))
-                {
-                    canAttack = true;
-                    break;
-                }
+                var collider = hit.collider;
+                if (collider && collider.isActiveAndEnabled && collider.CompareTag("Player") &&
+                    collider.TryGetComponent<MagicTower>(out var tower) && tower.isActiveAndEnabled)
+                    return true;
             }
             
-            return canAttack;
+            return false;
         }
     }
 
@@ -48,7 +46,10 @@ public class Enemy_3 : EnemyBase
 
     protected override void Attack()
     {
-        if(IsCanAttack == false) return;
+        if (!IsBattleActive || !overlapCircle || !overlapCircle.isActiveAndEnabled) return;
+        Physics2D.SyncTransforms();
+        overlapCircle.CheckOverlap();
+        if (!IsCanAttack) return;
         var dir = (MagicTower.GlobalPos - transform.Position2D()).normalized;
         var bullet = Module.LoadView<EnemyBullet>();
         bullet.Position2D(bulletSpawn.Position2D()).InitBullet(dir, bulletSpeed, AttackPower);

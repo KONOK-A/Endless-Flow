@@ -1,8 +1,10 @@
-﻿using XFGameFramework.SkillSystem;
+﻿using System.Collections.Generic;
+using XFGameFramework.SkillSystem;
 using Games.MainModule.Scripts.Utility;
 
 public class SwordType3Skill : SkillBase
 {
+    private readonly List<EnemyBase> _targets = new();
     private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
 
     protected override void OnRelease()
@@ -16,14 +18,14 @@ public class SwordType3Skill : SkillBase
                 .proficiency;
             //生成剑阵
             var count = MagicSkillData.releaseCount[proficiency];
-            var targets = EnemyGenerator.GetClosestEnemies(count);
-            if (targets is not { Count: > 0 }) return;
-            foreach (var enemy in targets)
+            EnemyGenerator.GetClosestEnemies(count, _targets);
+            foreach (var enemy in _targets)
             {
                 enemy?.SetHold(0.35f);
-                tower.Module.LoadView<SwordType3>(null, MagicSkillData).DisableMove()
+                tower.Module.LoadView<SwordType3>(null, MagicSkillData, proficiency).DisableMove()
                     .Position2D(enemy.Position2D()).SetScale(MagicSkillData.range[proficiency]);
             }
+            _targets.Clear();
         }
     }
 }

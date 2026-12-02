@@ -1,3 +1,4 @@
+using Games.MainModule.Scripts.Controller;
 using Games.MainModule.UI.PausePanel;
 using UnityEngine.UI;
 using XFGameFramework;
@@ -33,6 +34,7 @@ public class GamePanel : Panel
         base.OnLoaded(param);
         magicPanel.Module = Module;
         magicCircle.Module = Module;
+        magicCircle.ResetSelection();
         elementStore.Module = Module;
         magicPanel.gameObject.SetActive(true);
         magicCircle.gameObject.SetActive(true);
@@ -57,7 +59,8 @@ public class GamePanel : Panel
 
     public void Pause()
     {
-        Module.LoadPanel<PausePanel>();
+        if (Module.LoadController<GameController>().CanOperateBattle)
+            Module.LoadPanel<PausePanel>();
     }
 
     private void OnTowerExpChange()
@@ -83,5 +86,6 @@ public class GamePanel : Panel
         magicPanel.ClearMagicItemUI();
         //添加
         magicPanel.AddMagicItemUI(skillIds);
+        magicPanel.ShowSelection(magicCircle.SelectedSkillId);
     }
 }

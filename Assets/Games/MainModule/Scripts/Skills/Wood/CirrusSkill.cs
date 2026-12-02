@@ -13,6 +13,7 @@ public class CirrusSkill : SkillBase
         {
             var cirrus = tower.Module.LoadView<Cirrus>(null,MagicSkillData);
             cirrus.Position2D(tower.Position2D()).DisableMove();
+            cirrus.StartEffects();
         }
     }
 }

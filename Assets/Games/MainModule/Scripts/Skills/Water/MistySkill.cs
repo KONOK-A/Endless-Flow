@@ -18,10 +18,11 @@ public class MistySkill : SkillBase
         {
             var target = EnemyGenerator.GetClosestEnemy();
             if(target == null) return;
-            var misty = tower.Module.LoadView<Misty>(null, MagicSkillData);
             var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
                 .proficiency;
+            var misty = tower.Module.LoadView<Misty>(null, MagicSkillData, proficiency);
             misty.SetScale(MagicSkillData.range[proficiency]).DisableMove().Position2D(target.Position2D());
+            misty.StartEffects();
         }
     }
 }

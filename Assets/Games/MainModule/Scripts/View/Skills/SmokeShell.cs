@@ -5,9 +5,6 @@ using XFGameFramework;
 
 public class SmokeShell : MagicObject
 {
-    protected override int MagicID => 1012;
-
-
     public SmokeShell SetExistTime(float time)
     {
         TimerManager.DelayInvoke(gameObject, Close, time, ignoreTimeScale: false);
@@ -22,13 +19,13 @@ public class SmokeShell : MagicObject
 
     private void OnCollisionEnter2D(Collision2D other)
     {
-        if (other.collider.transform.CompareTag("Enemy") && other.collider.TryGetComponent<EnemyBase>(out _))
+        if (IsCastActive && IsBattleActive && EnemyBase.TryGetLivingEnemy(other.collider, out _))
         {
             //显示一个爆炸效果 效果中造成伤害
-            var explosion = Module.LoadView<SmokeExplosion>()
-                .SetMagicData(MagicSkillData, Proficiency).Position2D(transform.Position2D())
-                .WithDamage(MagicSkillData.skillValue1[Proficiency - 1], MagicSkillData.skillValue1[Proficiency - 1]);
-            explosion?.SetScale(MagicSkillData.range[Proficiency - 1]);
+            var damage = MagicSkillData.skillValue1[ProficiencyIndex];
+            var explosion = Module.LoadView<SmokeExplosion>(null, MagicSkillData, ProficiencyIndex)
+                .Position2D(transform.Position2D()).WithDamage(damage, damage);
+            explosion.SetScale(MagicSkillData.range[ProficiencyIndex]);
             Close();
         }
     }

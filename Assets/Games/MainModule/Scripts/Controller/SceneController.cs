@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using Games.MainModule.UI.LoadingPanel;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -10,30 +9,88 @@ namespace Games.MainModule.Scripts.Controller
 {
     public class SceneController : XFGameFramework.Controller
     {
-        public void LoadScene(string sceneName, Action onLoaded)
+        public void LoadScene(string sceneName, Action onLoaded, Action<string> onFailed)
         {
-            CoroutineStarter.Start(LoadSceneExecute(sceneName, onLoaded));
-        }
-
-        private IEnumerator LoadSceneExecute(string sceneName, Action onLoaded)
-        {
-            LoadingPanel loadingPanel = Module.LoadPanel<LoadingPanel>(UIType.DontDestroyUI);
-            AsyncOperation loadScene =
-                AssetBundleManager.LoadSceneAsync(Module.ProjectName, sceneName, LoadSceneMode.Single);
-            //loadScene.allowSceneActivation = false; 可以处理任意键按下继续的逻辑
-            while (!loadScene.isDone)
+            var loadingPanel = Module.LoadPanel<LoadingPanel>(UIType.DontDestroyUI);
+            var previousScene = SceneManager.GetActiveScene();
+            var finished = false;
+            void Finish(string error)
             {
-                loadingPanel.UpdateLoadProgress(loadScene.progress);
-                yield return null;
+                if (finished)
+                    return;
+
+                finished = true;
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+                FinishSceneLoad(sceneName, loadingPanel, onLoaded, onFailed, error);
             }
 
-            loadingPanel.UpdateLoadProgress(1);
-            var panel = loadingPanel;
-            yield return new WaitUntil(() => panel.IsDone);
-            onLoaded?.Invoke();
-            //关闭加载界面
-            if (loadingPanel == null) yield break;
-            loadingPanel.Close();
+            void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+            {
+                if (mode == LoadSceneMode.Single && scene.name == sceneName)
+                    Finish(null);
+            }
+
+            void OnRequestCompleted(string error)
+            {
+                var active = SceneManager.GetActiveScene();
+                if (string.IsNullOrEmpty(error) &&
+                    (!active.isLoaded || active.name != sceneName || active.handle == previousScene.handle))
+                    error = $"{sceneName} 场景未加载。";
+
+                Finish(error);
+            }
+
+            // Use scene activation rather than polling an operation that may not signal completion.
+            SceneManager.sceneLoaded += OnSceneLoaded;
+            try
+            {
+                // Both core scenes ship in the player and can be reloaded without XFAB's request cache.
+                if ((sceneName is "Menu" or "Game") && Application.CanStreamedLevelBeLoaded(sceneName))
+                {
+                    var load = SceneManager.LoadSceneAsync(sceneName, LoadSceneMode.Single);
+                    if (load == null)
+                        Finish($"{sceneName} 场景未加载。");
+                    else
+                        load.completed += _ => OnRequestCompleted(null);
+                }
+                else
+                {
+                    var request = AssetBundleManager.LoadSceneAsynchrony(Module.ProjectName, sceneName, LoadSceneMode.Single);
+                    if (request == null)
+                        Finish($"{sceneName} 场景未加载。");
+                    else
+                        request.AddCompleteEvent(result => OnRequestCompleted(result.error));
+                }
+            }
+            catch (Exception exception)
+            {
+                if (finished)
+                    throw;
+
+                Debug.LogException(exception);
+                Finish($"{sceneName} 场景加载失败。");
+            }
+        }
+
+        private static void FinishSceneLoad(string sceneName, LoadingPanel loadingPanel, Action onLoaded, Action<string> onFailed, string error)
+        {
+            if (string.IsNullOrEmpty(error))
+            {
+                try
+                {
+                    onLoaded?.Invoke();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                    error = $"{sceneName} 场景初始化失败。";
+                }
+            }
+
+            if (loadingPanel != null)
+                loadingPanel.Close();
+            if (!string.IsNullOrEmpty(error))
+                onFailed?.Invoke(error);
         }
     }
 }

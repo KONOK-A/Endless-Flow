@@ -14,7 +14,6 @@ public class SilverSword : MagicObject
         return this;
     }
 
-    protected override int MagicID => 1002;
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
@@ -23,10 +22,10 @@ public class SilverSword : MagicObject
 
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Enemy") && other.TryGetComponent<EnemyBase>(out var enemy))
+        if (IsCastActive && EnemyBase.TryGetLivingEnemy(other, out var enemy))
         {
             //造成一次伤害
-            enemy.TakeDamage(MagicSkillData.skillValue1[Proficiency - 1]);
+            enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
         }
     }
 

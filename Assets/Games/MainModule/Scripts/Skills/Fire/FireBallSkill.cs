@@ -20,10 +20,10 @@ public class FireBallSkill : SkillBase
         {
             var target = EnemyGenerator.GetClosestEnemy();
             if(target == null) return;
-            var fireBall = tower.Module.LoadView<FireBall>(null,MagicSkillData);
             var dir = tower.DirectionTo(target);
             var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
                 .proficiency;
+            var fireBall = tower.Module.LoadView<FireBall>(null, MagicSkillData, proficiency);
             fireBall.SetTarget(target)
                 .SetExistTime(5)
                 .SetScale(MagicSkillData.range[proficiency])

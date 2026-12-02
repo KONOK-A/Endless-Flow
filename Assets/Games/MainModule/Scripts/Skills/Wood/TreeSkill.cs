@@ -19,7 +19,7 @@ public class TreeSkill : SkillBase
             for (int i = 0; i < count; i++)
             {
                 int angle = Random.Range(0, 360);
-                var tree = tower.Module.LoadView<Tree>(null, MagicSkillData);
+                var tree = tower.Module.LoadView<Tree>(null, MagicSkillData, proficiency);
                 var rotation = tree.transform.localEulerAngles;
                 rotation.z = angle;
                 tree.transform.localEulerAngles = rotation;

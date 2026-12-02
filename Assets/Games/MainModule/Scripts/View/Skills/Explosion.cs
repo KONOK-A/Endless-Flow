@@ -12,6 +12,9 @@ public class Explosion : View
     public string hurtTag;
     private float _minDamage;
     private float _maxDamage;
+    protected readonly List<Collider2D> Overlaps = new();
+    private static readonly WaitForSeconds FrameDuration = new(0.05f);
+    private SpriteRenderer _spriteRenderer;
     
     public Explosion WithDamage(float minDamage, float maxDamage)
     {
@@ -33,38 +36,54 @@ public class Explosion : View
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        _minDamage = 0f;
+        _maxDamage = 0f;
         PlayFX();
         StartCoroutine(PlayFrames());
     }
 
     private IEnumerator PlayFrames()
     {
-        var spriteRenderer = GetComponent<SpriteRenderer>();
-        var frameDuration = new WaitForSeconds(0.05f);
         for (var frame = 0; frame < frames.Count; frame++)
         {
-            spriteRenderer.sprite = frames[frame];
+            ShowFrame(frames[frame]);
             if (frame == 2)
                 DamageEnemies();
-            yield return frameDuration;
+            yield return FrameDuration;
         }
 
+        OnAnimationFinished();
         Close();
     }
 
-    private void DamageEnemies()
+    protected virtual void OnAnimationFinished() { }
+
+    protected virtual void ShowFrame(Sprite frame)
+    {
+        _spriteRenderer ??= GetComponent<SpriteRenderer>();
+        _spriteRenderer.sprite = frame;
+    }
+
+    protected virtual void DamageEnemies()
     {
         if (hurtTag != "Enemy")
             return;
 
-        var colliders = new Collider2D[100];
         selfCircleCollider2D.enabled = true;
-        var count = selfCircleCollider2D.Overlap(new ContactFilter2D(), colliders);
+        var count = selfCircleCollider2D.Overlap(new ContactFilter2D(), Overlaps);
+        ApplyHits(count);
+    }
+
+    protected void ApplyHits(int count)
+    {
         for (var index = 0; index < count; index++)
         {
-            var body = colliders[index].attachedRigidbody;
-            if (body != null && body.CompareTag(hurtTag) && body.TryGetComponent<EnemyBase>(out var enemy))
+            var collider = Overlaps[index];
+            if (!collider || !collider.isActiveAndEnabled) continue;
+            var body = collider.attachedRigidbody;
+            if (body && body.CompareTag(hurtTag) && body.TryGetComponent<EnemyBase>(out var enemy) && enemy.IsAlive)
                 enemy.TakeDamage(Random.Range(_minDamage, _maxDamage));
         }
+        Overlaps.Clear();
     }
 }

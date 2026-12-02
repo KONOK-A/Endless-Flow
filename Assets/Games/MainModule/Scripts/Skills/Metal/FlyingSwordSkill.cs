@@ -1,6 +1,7 @@
 ﻿
 
 using System.Collections;
+using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 using UnityEngine;
 using XFGameFramework.SkillSystem;
@@ -15,47 +16,32 @@ public class FlyingSwordSkill : SkillBase
         var tower = Releaser as MagicTower;
         if (tower != null)
         {
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
+            var skillData = MagicSkillData;
+            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(skillData.id).proficiency;
             //生成剑阵
-            tower.Module.LoadView<SwordFormation>().SetExistTime(MagicSkillData.durations[proficiency]).Position2D(tower.Position2D());
-            
-            var count = MagicSkillData.releaseCount[proficiency];
-            tower.StartCoroutine(ReleaseCoroutine(tower, count, proficiency));
+            tower.Module.LoadView<SwordFormation>().SetExistTime(skillData.durations[proficiency]).Position2D(tower.Position2D());
+            tower.StartCoroutine(ReleaseCoroutine(tower, skillData, proficiency));
         }
     }
 
-    private IEnumerator ReleaseCoroutine(MagicTower tower, int count, int proficiency)
+    private IEnumerator ReleaseCoroutine(MagicTower tower, MagicSkillData skillData, int proficiency)
     {
-        
-        
-        for (int i = 0; i < count; i++)
+        var game = tower.Module.LoadController<GameController>();
+        var count = skillData.releaseCount[proficiency];
+        for (var i = 0; i < count; i++)
         {
-            var target = EnemyGenerator.GetClosestEnemy();
+            if (!game.IsBattleActive) yield break;
 
-            if (target != null)
+            var target = EnemyGenerator.GetClosestEnemy();
+            if (target && !target.IsAlive)
+                target = null;
+            var sword = tower.Module.LoadView<FlyingSword>(null, skillData, proficiency);
+
+            if (sword)
             {
-                var sword = tower.Module.LoadView<FlyingSword>(null, MagicSkillData);
-                var dir = tower.DirectionTo(target);
-                if (sword != null)
-                {
-                    sword.Position2D(tower
-                            .Position2D()).SetTarget(target).SetMove(dir, 5)
-                        .SetScale(MagicSkillData.range[proficiency]);
-                }
-            }
-            else
-            {
-                var sword = tower.Module.LoadView<FlyingSword>(null, MagicSkillData);
-                var dir = Random.insideUnitCircle.normalized;
-                if (sword != null)
-                {
-                    sword.Position2D(tower
-                            .Position2D())
-                        .SetTarget(target)
-                        .SetMove(dir, 5)
-                        .SetScale(MagicSkillData.range[proficiency]);
-                }
+                var dir = target ? tower.DirectionTo(target) : Random.insideUnitCircle.normalized;
+                sword.Position2D(tower.Position2D()).SetTarget(target).SetMove(dir, 5)
+                    .SetScale(skillData.range[proficiency]);
             }
             yield return new WaitForSeconds(0.2f);
         }

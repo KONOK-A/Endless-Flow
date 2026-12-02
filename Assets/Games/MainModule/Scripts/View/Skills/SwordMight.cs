@@ -6,11 +6,11 @@ using UnityEngine;
 public class SwordMight : MagicObject
 {
     private Action _action;
-    protected override int MagicID => 1004;
 
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        _action = null;
         Module.LoadController<AudioController>().PlaySound(AduioConst.剑声);
     }
 
@@ -22,17 +22,18 @@ public class SwordMight : MagicObject
     
     private void OnTriggerEnter2D(Collider2D other)
     {
-        if (other.CompareTag("Enemy") && other.TryGetComponent<EnemyBase>(out var enemy))
+        if (IsCastActive && EnemyBase.TryGetLivingEnemy(other, out var enemy))
         {
             enemy.SetHold(0.2f);
-            enemy?.TakeDamage(MagicSkillData.skillValue1[Proficiency - 1]);
+            enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
         }
     }
 
     public override void Close()
     {
-        _action?.Invoke();
+        var callback = _action;
         _action = null;
         base.Close();
+        callback?.Invoke();
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Games.MainModule.Scripts.Const;
+using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -30,7 +31,6 @@ public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPoin
     public List<EleItem> EleItems1 = new();
     public List<EleItem> EleItems2 = new();
     private Description _description;
-    private bool _isEnable;
     private bool _isSelect;
     
     public int MagicSkillID { get; private set; }
@@ -146,17 +146,7 @@ public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPoin
     public void UpdateEnable()
     {
         if(this.IsDestroy()) return;
-        var value = ElementController.CheckMagicCanRelease(MagicSkillID);
-        if (value)
-        {
-            canvasGroup.alpha = 1;
-            _isEnable = true;
-        }
-        else
-        {
-            canvasGroup.alpha = 0.5f;
-            _isEnable = false;
-        }
+        canvasGroup.alpha = ElementController.CheckMagicCanRelease(MagicSkillID) ? 1f : 0.5f;
     }
 
     public void SetSelect(bool b)
@@ -168,18 +158,11 @@ public class MagicItemUI : Panel,IPointerClickHandler,IPointerEnterHandler,IPoin
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if(_isEnable == false)
-        {
+        if (!_isMonitor || eventData.button != PointerEventData.InputButton.Left ||
+            !Module.LoadController<GameController>().CanOperateBattle)
             return;
-        }
-        if (_isMonitor == true)
-        {
-            if (eventData.button == PointerEventData.InputButton.Left)
-            {
-                //传递选中事件
-                EventManager.TriggerEvent(EventConst.SelectMagic, MagicSkillID);
-            }
-        }
+
+        EventManager.TriggerEvent(EventConst.SelectMagic, MagicSkillID);
     }
 
     public void OnPointerEnter(PointerEventData eventData)

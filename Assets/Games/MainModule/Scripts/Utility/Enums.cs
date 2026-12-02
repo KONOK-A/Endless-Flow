@@ -6,6 +6,14 @@
         Game,
         GameEnd
     }
+
+    public enum BattleEndReason
+    {
+        None,
+        Victory,
+        Defeat,
+        Anchor
+    }
     public enum AudioType
     {
         BGM,

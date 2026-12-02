@@ -19,10 +19,10 @@ public class SilverSwordSkill : SkillBase
         {
             var target = EnemyGenerator.GetClosestEnemy();
             if(target == null) return;
-            var fireBall = tower.Module.LoadView<SilverSword>(null,MagicSkillData);
             var dir = tower.DirectionTo(target);
             var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
                 .proficiency;
+            var fireBall = tower.Module.LoadView<SilverSword>(null, MagicSkillData, proficiency);
             fireBall.SetExistTime(5)
                 .SetScale(MagicSkillData.range[proficiency])
                 .SetMove(dir, 5)

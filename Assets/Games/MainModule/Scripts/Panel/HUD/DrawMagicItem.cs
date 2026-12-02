@@ -7,7 +7,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using XFGameFramework;
 
-public class DrawMagicItem : Panel,IPointerClickHandler,IPointerEnterHandler,IPointerExitHandler
+public class DrawMagicItem : Panel, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler, ISubmitHandler
 {
     public TextMeshProUGUI description;
     public TextMeshProUGUI magicName;
@@ -20,9 +20,21 @@ public class DrawMagicItem : Panel,IPointerClickHandler,IPointerEnterHandler,IPo
     public List<Sprite> icons = new();
     
     private int _magicSkillID;
+    private Selectable _selectable;
+    private GameObject _previousSelection;
+    private bool _ownsFocus;
 
     private MagicController MagicController => Module.LoadController<MagicController>();
-    
+
+    protected override void Awake()
+    {
+        base.Awake();
+        _selectable = gameObject.AddComponent<Selectable>();
+        var colors = _selectable.colors;
+        colors.selectedColor = colors.pressedColor;
+        _selectable.colors = colors;
+    }
+
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
@@ -43,6 +55,59 @@ public class DrawMagicItem : Panel,IPointerClickHandler,IPointerEnterHandler,IPo
 
         transform.localScale = Vector3.one;
         InitView();
+        SetCardNavigation();
+    }
+
+    private void SetCardNavigation()
+    {
+        var navigation = new Navigation { mode = Navigation.Mode.Explicit };
+        for (var i = transform.GetSiblingIndex() - 1; i >= 0; i--)
+        {
+            if (!transform.parent.GetChild(i).TryGetComponent<DrawMagicItem>(out var previous) ||
+                !previous.isActiveAndEnabled)
+                continue;
+
+            navigation.selectOnLeft = previous._selectable;
+            var previousNavigation = previous._selectable.navigation;
+            previousNavigation.selectOnRight = _selectable;
+            previous._selectable.navigation = previousNavigation;
+            break;
+        }
+        _selectable.navigation = navigation;
+
+        var eventSystem = EventSystem.current;
+        if (navigation.selectOnLeft == null && eventSystem != null &&
+            GetComponentInParent<DrawMagicPanel>()?.IsTop() == true)
+        {
+            _ownsFocus = true;
+            _previousSelection = eventSystem.currentSelectedGameObject;
+            _selectable.Select();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        var eventSystem = EventSystem.current;
+        if (_ownsFocus && eventSystem != null && eventSystem.currentSelectedGameObject == null &&
+            GetComponentInParent<DrawMagicPanel>()?.IsTop() == true)
+            _selectable.Select();
+    }
+
+    protected override void OnDisable()
+    {
+        var eventSystem = EventSystem.current;
+        if (_ownsFocus && eventSystem != null)
+        {
+            var selection = eventSystem.currentSelectedGameObject;
+            if (selection == null || selection.transform.parent == transform.parent)
+                eventSystem.SetSelectedGameObject(_previousSelection != null && _previousSelection.activeInHierarchy
+                    ? _previousSelection
+                    : null);
+        }
+
+        _ownsFocus = false;
+        _previousSelection = null;
+        base.OnDisable();
     }
 
     private void InitView()
@@ -81,20 +146,16 @@ public class DrawMagicItem : Panel,IPointerClickHandler,IPointerEnterHandler,IPo
 
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.clickCount >= 2)
-        {
-            //选择该魔法，并关闭父级UI
-            if (MagicController.IsExistMagic(_magicSkillID))
-            {
-                MagicController.AddMagicGrade(_magicSkillID);
-            }
-            else
-            {
-                MagicController.AddNewMagic(_magicSkillID);
-            }
-            
-            GetComponentInParent<DrawMagicPanel>().Close();
-        }
+        if (eventData.button == PointerEventData.InputButton.Left && eventData.clickCount == 2 &&
+            GetComponentInParent<DrawMagicPanel>()?.TryChoose(this, _magicSkillID) == true)
+            eventData.clickCount = 0;
+    }
+
+    public void OnSubmit(BaseEventData eventData)
+    {
+        var panel = GetComponentInParent<DrawMagicPanel>();
+        if (panel != null && panel.IsTop() && panel.TryChoose(this, _magicSkillID))
+            eventData.Use();
     }
 
     public void OnPointerEnter(PointerEventData eventData)

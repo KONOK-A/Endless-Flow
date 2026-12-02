@@ -1,7 +1,3 @@
-using System;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine;
 using XFGameFramework.Overlap;
 
 public class Enemy_1 : EnemyBase
@@ -12,20 +8,7 @@ public class Enemy_1 : EnemyBase
 
     protected override void Attack()
     {
-        
-        foreach (var hit in overlapCircle.Results)
-        {
-            if (hit.collider.gameObject.CompareTag("Player") &&
-                hit.collider.gameObject.TryGetComponent<MagicTower>(out _))
-            {
-                Module.LoadController<TowerController>().ReduceTowerHp(AttackPower);
-            }
-            else if (hit.collider.gameObject.CompareTag("Magic") &&
-                     hit.collider.gameObject.TryGetComponent<MagicObject>(out var magicObject))
-            {
-                magicObject?.TakeDamage(AttackPower);
-            }
-        }
+        AttackInRange(overlapCircle);
     }
     protected override void InitializeLevel()
     {
