@@ -58,10 +58,7 @@ public class FireCloudExplosion : Explosion
     {
         // The disabled circle on the prefab defines the footprint only. Query at impact
         // so enemies can enter or leave between the first visual frame and damage.
-        var footprint = selfCircleCollider2D;
-        var scale = footprint.transform.lossyScale;
-        var radius = footprint.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
-        var offset = (Vector2)footprint.transform.TransformVector(footprint.offset);
+        GetWorldCircle(out var radius, out var offset);
         var filter = new ContactFilter2D { useTriggers = false };
         filter.SetLayerMask(damageLayers);
         try

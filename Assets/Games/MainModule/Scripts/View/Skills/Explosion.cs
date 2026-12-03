@@ -89,20 +89,24 @@ public class Explosion : View
         if (hurtTag != "Enemy")
             return;
 
-        selfCircleCollider2D.enabled = true;
-        try
-        {
-            var count = selfCircleCollider2D.Overlap(new ContactFilter2D { useTriggers = false }, Overlaps);
-            ApplyHits(count);
-        }
-        finally
-        {
-            selfCircleCollider2D.enabled = false;
-        }
+        // The collider supplies dimensions only; an explicit query does not
+        // have to insert it into the simulation for a single impact.
+        GetWorldCircle(out var radius, out var offset);
+        var center = (Vector2)selfCircleCollider2D.transform.position + offset;
+        ApplyHits(Physics2D.OverlapCircle(center, radius, new ContactFilter2D { useTriggers = false }, Overlaps));
+    }
+
+    protected void GetWorldCircle(out float radius, out Vector2 offset)
+    {
+        var shape = selfCircleCollider2D.transform;
+        var scale = shape.lossyScale;
+        radius = selfCircleCollider2D.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+        offset = shape.TransformVector(selfCircleCollider2D.offset);
     }
 
     protected void ApplyHits(int count, Dictionary<Collider2D, EnemyBase> targetCache = null)
     {
+        var impactTime = Time.timeAsDouble;
         for (var index = 0; index < count; index++)
         {
             var collider = Overlaps[index];
@@ -117,8 +121,8 @@ public class Explosion : View
                 if (targetCache != null)
                     targetCache.Add(collider, enemy);
             }
-            if (enemy && enemy.IsAlive)
-                enemy.TakeDamage(Random.Range(_minDamage, _maxDamage));
+            if (enemy)
+                enemy.TakeExplosionDamage(_minDamage, _maxDamage, impactTime);
         }
         Overlaps.Clear();
     }

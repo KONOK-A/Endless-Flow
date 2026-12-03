@@ -8,6 +8,8 @@ using XFGameFramework.Overlap;
 
 public abstract class EnemyBase : View
 {
+    // Match the XF attack check's raw capacity before discarding triggers.
+    private static readonly Collider2D[] AttackTargets = new Collider2D[100];
     public List<Sprite> sprites = new();
     protected float Health;
     public Rigidbody2D rigidBody;
@@ -18,6 +20,8 @@ public abstract class EnemyBase : View
     protected bool IsMoving = false;
     protected abstract float BaseMoveSpeed { get; }
     private Vector2 _direction;
+    private GameController _game;
+    private List<Collider2D> _attackTargets;
     private float _slowMoveFactor = 1f;
     private readonly Dictionary<MagicObject, float> _slowMoveFactors = new();
     private readonly HashSet<River> _riverHolds = new();
@@ -36,16 +40,17 @@ public abstract class EnemyBase : View
     private float _holdTime;
     
     public bool IsDead { get;protected set; }
-    internal bool IsAlive => isActiveAndEnabled && !IsDead && Health > 0f;
+    internal bool IsAlive => !IsDead && Health > 0f && isActiveAndEnabled;
     internal int SpawnVersion { get; private set; }
     internal bool IsHeld => _holdTime > 0f || _riverHolds.Count > 0;
-    protected bool IsBattleActive => Module?.LoadController<GameController>().IsBattleActive == true;
+    protected bool IsBattleActive => _game?.IsBattleActive == true;
     private TowerController TowerController => Module.LoadController<TowerController>();
     protected int PlayerLevel => TowerController.TowerGrade;
     
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        _game = Module.LoadController<GameController>();
         _originalColor = sprite.color;
         IsMoving = true;
         IsDead = false;
@@ -91,6 +96,7 @@ public abstract class EnemyBase : View
     public override void OnRemove()
     {
         EnemyGenerator.AllEnemiesOnScene.Remove(this);
+        _game = null;
         base.OnRemove();
     }
 
@@ -120,24 +126,49 @@ public abstract class EnemyBase : View
     {
         if (!IsBattleActive || !overlapCircle || !overlapCircle.isActiveAndEnabled) return;
 
+        // Melee only needs colliders; the generic XF scan also constructs hit
+        // records and finds a closest point for each of them.
+        var shape = overlapCircle.transform;
+        var scale = shape.lossyScale;
+        var radius = overlapCircle.Radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.y));
+        var filter = new ContactFilter2D { useTriggers = Physics2D.queriesHitTriggers };
+        filter.SetLayerMask(overlapCircle.LayerMask);
         Physics2D.SyncTransforms();
-        overlapCircle.CheckOverlap();
-        foreach (var hit in overlapCircle.Results)
-        {
-            if (!IsAlive || !IsBattleActive) break;
-            var collider = hit.collider;
-            if (!collider || !collider.isActiveAndEnabled) continue;
+        int count = Physics2D.defaultPhysicsScene.OverlapCircle(shape.position, radius, filter, AttackTargets);
+        if (count == 0) return;
 
-            if (collider.CompareTag("Player") && collider.TryGetComponent<MagicTower>(out var tower) &&
-                tower.isActiveAndEnabled)
+        var targets = _attackTargets ??= new List<Collider2D>();
+        for (int i = 0; i < count; i++)
+        {
+            var collider = AttackTargets[i];
+            if (collider && !collider.isTrigger)
+                targets.Add(collider);
+        }
+        // Damage can switch the battle state. Keep the active attack's results
+        // separate from the shared query buffer used by other enemies.
+        Array.Clear(AttackTargets, 0, count);
+        try
+        {
+            foreach (var collider in targets)
             {
-                TowerController.ReduceTowerHp(AttackPower);
+                if (!IsAlive || !IsBattleActive) break;
+                if (!collider || !collider.isActiveAndEnabled) continue;
+
+                if (collider.CompareTag("Player") && collider.TryGetComponent<MagicTower>(out var tower) &&
+                    tower.isActiveAndEnabled)
+                {
+                    TowerController.ReduceTowerHp(AttackPower);
+                }
+                else if (collider.CompareTag("Magic") && collider.TryGetComponent<MagicObject>(out var magic) &&
+                         magic.IsCastActive)
+                {
+                    magic.TakeDamage(AttackPower);
+                }
             }
-            else if (collider.CompareTag("Magic") && collider.TryGetComponent<MagicObject>(out var magic) &&
-                     magic.IsCastActive)
-            {
-                magic.TakeDamage(AttackPower);
-            }
+        }
+        finally
+        {
+            targets.Clear();
         }
     }
 
@@ -228,14 +259,26 @@ public abstract class EnemyBase : View
     public void TakeDamage(float damage)
     {
         if (!IsAlive || !IsBattleActive || rigidBody == null) return;
-        
+        ApplyDamage(damage, Time.timeAsDouble);
+    }
+
+    internal void TakeExplosionDamage(float minimum, float maximum, double impactTime)
+    {
+        if (!IsAlive) return;
+
+        float damage = UnityEngine.Random.Range(minimum, maximum);
+        if (IsBattleActive && rigidBody)
+            ApplyDamage(damage, impactTime);
+    }
+
+    private void ApplyDamage(float damage, double now)
+    {
         Health -= damage;
         if (Health <= 0)
         {
             Death();
             return;
         }
-        var now = Time.timeAsDouble;
         if (now >= _hitStunUntil)
         {
             _hitStunUntil = now + 0.2;
@@ -260,7 +303,7 @@ public abstract class EnemyBase : View
         rigidBody.simulated = false;
         sprite.color = _originalColor;
         EnemyGenerator.AllEnemiesOnScene.Remove(this);
-        Module.LoadController<GameController>().AddKillEnemyCount();
+        _game.AddKillEnemyCount();
         TowerController.AddTowerExp(ConfigConst.OneEnemyExp);
         if (!IsBattleActive) return;
         try
