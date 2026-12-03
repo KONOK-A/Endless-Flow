@@ -17,9 +17,11 @@ namespace Games.MainModule.Scripts.Controller
             _abandonPendingLoads = null;
         }
 
-        public void LoadScene(string sceneName, Action onLoaded, Action<string> onFailed)
+        public void LoadScene(string sceneName, Action onLoaded, Action<string> onFailed, bool showLoadingPanel = true)
         {
-            var loadingPanel = PanelLoadRecovery.TryOpen<LoadingPanel>(Module, UIType.DontDestroyUI);
+            var loadingPanel = showLoadingPanel
+                ? PanelLoadRecovery.TryOpen<LoadingPanel>(Module, UIType.DontDestroyUI)
+                : null;
             var previousScene = SceneManager.GetActiveScene();
             var finished = false;
             void Detach()

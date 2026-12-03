@@ -89,7 +89,7 @@ public class MagicController : Controller
         return true;
     }
 
-    public bool AddMagicExp(int id, int exp)
+    internal bool ApplyCastExp(int id, int exp)
     {
         var item = GetCurMagicItem(id);
         if (!CanUpgrade(item)) return false;
@@ -100,7 +100,6 @@ public class MagicController : Controller
             item.currentExp -= required;
             IncreaseProficiency(item);
         }
-        EventManager.TriggerEvent(EventConst.AddMagicExp, id);
         return true;
     }
 

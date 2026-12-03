@@ -1,24 +1,12 @@
-﻿using XFGameFramework.SkillSystem;
-using Games.MainModule.Scripts.Utility;
+﻿using Games.MainModule.Scripts.Utility;
 
-public class FireFieldSkill : SkillBase
+public class FireFieldSkill : BattleSpell
 {
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    protected override void OnRelease()
-    {
-        base.OnRelease();
-        //生成一片火域
-        var tower = Releaser as MagicTower;
-        if (tower != null)
-        {
-            
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
-            var field = tower.Module.LoadView<FireField>(proficiency >= 3 ? "FireFieldBig" : "FireField", null,
-                MagicSkillData, proficiency);
+    internal const string WideField = "FireFieldBig";
 
-            field.DisableMove().Position2D(tower.Position2D());
-            field.StartEffects();
-        }
+    private protected override void Prepare(SpellCast cast)
+    {
+        var field = cast.Load<FireField>(cast.Effects.Rank >= 3 ? WideField : nameof(FireField)).Position2D(cast.Origin);
+        cast.StartWith(field.StartEffects);
     }
 }

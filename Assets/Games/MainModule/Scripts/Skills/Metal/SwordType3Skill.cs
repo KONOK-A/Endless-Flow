@@ -1,31 +1,38 @@
-﻿using System.Collections.Generic;
-using XFGameFramework.SkillSystem;
+﻿using System;
+using System.Collections.Generic;
+using Games.MainModule.Scripts.Const;
+using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 
-public class SwordType3Skill : SkillBase
+public class SwordType3Skill : BattleSpell
 {
     private readonly List<EnemyBase> _targets = new();
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
+    internal override bool NeedsTarget => true;
 
-    protected override void OnRelease()
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        //根据数量释放数把剑
-        var tower = Releaser as MagicTower;
-        if (tower != null)
+        EnemyGenerator.GetClosestEnemies(cast.Effects.Count, _targets, cast.Origin);
+        var audio = cast.Tower.Module.LoadController<AudioController>();
+        bool impactPlayed = false;
+        Action playImpact = () =>
         {
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
-            //生成剑阵
-            var count = MagicSkillData.releaseCount[proficiency];
-            EnemyGenerator.GetClosestEnemies(count, _targets);
-            foreach (var enemy in _targets)
+            if (impactPlayed) return;
+            impactPlayed = true;
+            audio.PlaySpellSound(AduioConst.剑击);
+        };
+        foreach (var enemy in _targets)
+        {
+            var mark = cast.Load<SwordType3>().Position2D(enemy.Position2D());
+            mark.SetScale(cast.Effects.Range);
+            var spawnVersion = enemy.SpawnVersion;
+            cast.StartWith(() =>
             {
-                enemy?.SetHold(0.35f);
-                tower.Module.LoadView<SwordType3>(null, MagicSkillData, proficiency).DisableMove()
-                    .Position2D(enemy.Position2D()).SetScale(MagicSkillData.range[proficiency]);
-            }
-            _targets.Clear();
+                if (enemy && enemy.SpawnVersion == spawnVersion)
+                    enemy.SetHold(0.35f);
+                mark.StartStrike(playImpact);
+            });
         }
+        _targets.Clear();
+        cast.StartWith(() => audio.PlaySpellSound(AduioConst.剑阵));
     }
 }

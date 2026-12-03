@@ -1,28 +1,15 @@
 ﻿
 
-using System.Linq;
-using UnityEngine.SceneManagement;
-using XFGameFramework;
-using XFGameFramework.SkillSystem;
 using Games.MainModule.Scripts.Utility;
 
-public class MistySkill : SkillBase
+public class MistySkill : BattleSpell
 {
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    protected override void OnRelease()
+    internal override bool NeedsTarget => true;
+
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        //生成一片迷雾
-        var tower = Releaser as MagicTower;
-        if (tower != null)
-        {
-            var target = EnemyGenerator.GetClosestEnemy();
-            if(target == null) return;
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
-            var misty = tower.Module.LoadView<Misty>(null, MagicSkillData, proficiency);
-            misty.SetScale(MagicSkillData.range[proficiency]).DisableMove().Position2D(target.Position2D());
-            misty.StartEffects();
-        }
+        var mist = cast.Load<Misty>().Position2D(cast.Target.Position2D());
+        mist.SetScale(cast.Effects.Range);
+        cast.StartWith(mist.StartEffects);
     }
 }

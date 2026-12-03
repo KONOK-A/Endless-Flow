@@ -1,5 +1,6 @@
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.UI.PausePanel;
+using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using XFGameFramework;
@@ -12,6 +13,7 @@ public class GamePanel : Panel
     public Image lvValue;
     public Text lvText;
     public Image hpValue;
+    [SerializeField] private Button pauseButton;
 
     private MagicController MagicController => Module?.LoadController<MagicController>();
     private TowerController TowerController => Module?.LoadController<TowerController>();
@@ -68,9 +70,22 @@ public class GamePanel : Panel
     {
         var events = EventSystem.current;
         if (!events) return;
+        if (Input.GetKeyDown(KeyCode.Escape) && IsTop())
+        {
+            Pause();
+            return;
+        }
         var selected = events.currentSelectedGameObject;
-        if ((!selected || !selected.activeInHierarchy) && Module.LoadController<GameController>().CanOperateBattle && IsTop())
-            magicCircle.releaseButton.Select();
+        if ((!selected || !selected.activeInHierarchy ||
+             (selected == magicCircle.releaseButton.gameObject && !magicCircle.releaseButton.IsInteractable()) ||
+             (selected == elementStore.gyButton.gameObject && !elementStore.gyButton.IsInteractable())) &&
+            Module.LoadController<GameController>().CanOperateBattle && IsTop())
+        {
+            if (magicCircle.releaseButton.IsInteractable())
+                magicCircle.releaseButton.Select();
+            else
+                magicPanel.FocusFirstCard();
+        }
     }
 
     private void OnTowerExpChange()
@@ -96,7 +111,8 @@ public class GamePanel : Panel
         magicPanel.ClearMagicItemUI();
         //添加
         magicPanel.AddMagicItemUI(skillIds);
-        magicPanel.LinkCardNavigation(magicCircle.releaseButton);
+        if (pauseButton)
+            magicPanel.LinkCardNavigation(magicCircle.releaseButton, pauseButton, elementStore.gyButton);
         magicPanel.ShowSelection(magicCircle.SelectedSkillId);
     }
 }

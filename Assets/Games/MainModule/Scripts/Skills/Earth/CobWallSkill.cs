@@ -1,18 +1,10 @@
-using XFGameFramework.SkillSystem;
 using Games.MainModule.Scripts.Utility;
 
-public class CobWallSkill : SkillBase
+public class CobWallSkill : BattleSpell
 {
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    protected override void OnRelease()
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        //生成一个土墙
-        var tower = Releaser as MagicTower;
-        if (tower != null)
-        {
-            var cobWall = tower.Module.LoadView<CobWall>(null,MagicSkillData);
-            cobWall.DisableMove().Position2D(tower.Position2D());
-        }
+        var wall = cast.Load<CobWall>().Position2D(cast.Origin);
+        cast.StartWith(wall.StartEffects);
     }
 }

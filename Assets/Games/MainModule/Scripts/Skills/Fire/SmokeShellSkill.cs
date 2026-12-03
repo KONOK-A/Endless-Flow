@@ -3,49 +3,60 @@ using Games.MainModule.Scripts.Const;
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 using UnityEngine;
-using XFGameFramework.SkillSystem;
 
-public class SmokeShellSkill  : SkillBase
+public class SmokeShellSkill : BattleSpell
 {
     private const float Radius = 0.6f;
     private const float DurAngle = 12;
 
-
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    
-    protected override void OnRelease()
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        if (Releaser is MagicTower tower && tower != null)
+        var angle = Random.Range(0, 360);
+        var effect = cast.Effects;
+        for (int i = 2; i >= -2; i--)
         {
-            var skillData = MagicSkillData;
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(skillData.id).proficiency;
-            tower.StartCoroutine(StartSpawn(tower, skillData, proficiency));
+            var shell = cast.Load<SmokeShell>();
+            Launch(shell, cast.Origin, angle + DurAngle * i, effect.Range);
+            cast.StartWith(() => shell.SetExistTime(5f));
+        }
+        cast.StartWith(() =>
+        {
+            var tower = cast.Tower;
+            tower.Module.LoadController<AudioController>().PlaySpellSound(AduioConst.枪声);
+            tower.StartCoroutine(StartSpawn(tower, effect));
+        });
+    }
+
+    private static IEnumerator StartSpawn(MagicTower tower, SpellEffectValues effect)
+    {
+        var game = tower.Module.LoadController<GameController>();
+        var started = Time.timeAsDouble;
+        for (var wave = 1; wave < effect.Count; wave++)
+        {
+            double next = started + 0.5 * wave;
+            while (Time.timeAsDouble + 0.000001 < next)
+                yield return null;
+            if (!game.IsBattleActive) yield break;
+
+            var angle = Random.Range(0, 360);
+            var origin = tower.Position2D();
+            bool launched = false;
+            for (int i = 2; i >= -2; i--)
+            {
+                var shell = SpellViewLoader.TryLoad<SmokeShell>(tower.Module, effects: effect);
+                if (!shell) break;
+                Launch(shell, origin, angle + DurAngle * i, effect.Range);
+                shell.SetExistTime(5f);
+                launched = true;
+            }
+            if (launched)
+                tower.Module.LoadController<AudioController>().PlaySpellSound(AduioConst.枪声);
         }
     }
 
-    private IEnumerator StartSpawn(MagicTower tower, MagicSkillData skillData, int proficiency)
+    private static void Launch(SmokeShell shell, Vector2 origin, float angle, float scale)
     {
-        var game = tower.Module.LoadController<GameController>();
-        var count = skillData.releaseCount[proficiency];
-        for (var j = 0; j < count; j++)
-        {
-            if (!game.IsBattleActive) yield break;
-
-            //射击误差，随便偏移点角度
-            var angle = Random.Range(0, 360);
-            var originPos = tower.Position2D();
-            for (var i = 5 / 2; i >= -5 / 2; i--)
-            {
-                var angle1 = angle + DurAngle * i;
-                var dir1 = angle1.AngleToDirection2D().normalized;
-                var pos1 = originPos + Radius * dir1;
-                var smokeShell = tower.Module.LoadView<SmokeShell>(null, skillData, proficiency);
-                smokeShell.SetExistTime(5).SetMove(dir1, 5).Position2D(pos1)
-                    .SetScale(skillData.range[proficiency]);
-            }
-            tower.Module.LoadController<AudioController>().PlaySound(AduioConst.枪声);
-            yield return new WaitForSeconds(0.5f);
-        }
+        var direction = angle.AngleToDirection2D();
+        shell.Position2D(origin + Radius * direction).SetMove(direction, 5f).SetScale(scale);
     }
 }

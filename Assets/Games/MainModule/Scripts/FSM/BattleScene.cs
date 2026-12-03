@@ -26,6 +26,12 @@ namespace Games.MainModule.FSM.States
             EnemyGenerator.AllEnemiesOnScene.Clear();
             foreach (var bullet in module.GetViews<EnemyBullet>())
                 CloseView(bullet);
+            foreach (var spell in module.GetViews<MagicObject>())
+                CloseView(spell);
+            foreach (var explosion in module.GetViews<Explosion>())
+                CloseView(explosion);
+            foreach (var formation in module.GetViews<SwordFormation>())
+                CloseView(formation);
             CloseView(module.GetView<AnchorMagic>());
 
             var tower = module.GetView<MagicTower>();

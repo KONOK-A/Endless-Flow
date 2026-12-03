@@ -5,12 +5,15 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using XFGameFramework;
 
-public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
+public class MagicPanel : MonoBehaviour, IPointerExitHandler
 {
     public GameObject magicItemUIRoot;
     private readonly List<MagicItemUI> _magicItemUIList = new();
     public Module Module { get; set; }
     private bool _isMonitor;
+    private MagicItemUI _hoveredCard;
+    private double _hoverReadyAt;
+    private bool _reading;
     
 
     private void OnEnable()
@@ -23,8 +26,7 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
     {
         EventManager.RemoveEvent(EventConst.ElementStoreChange, UpdateItemUI);
         EventManager.RemoveEvent<int>(EventConst.SelectMagic, ShowSelection);
-        if (_isMonitor)
-            Module?.LoadController<GameController>().SetBattleSlowMotion(false);
+        HoverCard(null);
         ClearMagicItemUI();
     }
     
@@ -80,7 +82,7 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
         }
     }
 
-    internal void LinkCardNavigation(Button releaseButton)
+    internal void LinkCardNavigation(Button releaseButton, Button pauseButton, Button redistributeButton)
     {
         // Off-screen cards still belong to the list; automatic navigation jumps to the HUD.
         for (var i = 0; i < _magicItemUIList.Count; i++)
@@ -88,11 +90,43 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
             _magicItemUIList[i].Button.navigation = new Navigation
             {
                 mode = Navigation.Mode.Explicit,
-                selectOnUp = i > 0 ? _magicItemUIList[i - 1].Button : null,
+                selectOnUp = i > 0 ? _magicItemUIList[i - 1].Button : pauseButton,
                 selectOnDown = i + 1 < _magicItemUIList.Count ? _magicItemUIList[i + 1].Button : releaseButton,
+                selectOnLeft = pauseButton,
                 selectOnRight = releaseButton
             };
         }
+        if (_magicItemUIList.Count == 0) return;
+        var first = _magicItemUIList[0].Button;
+        var last = _magicItemUIList[^1].Button;
+        releaseButton.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnLeft = last,
+            selectOnUp = last,
+            selectOnRight = redistributeButton,
+            selectOnDown = pauseButton
+        };
+        pauseButton.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnLeft = first,
+            selectOnDown = redistributeButton,
+            selectOnRight = first
+        };
+        redistributeButton.navigation = new Navigation
+        {
+            mode = Navigation.Mode.Explicit,
+            selectOnLeft = releaseButton,
+            selectOnUp = pauseButton,
+            selectOnDown = first
+        };
+    }
+
+    internal void FocusFirstCard()
+    {
+        if (_magicItemUIList.Count > 0)
+            _magicItemUIList[0].Button.Select();
     }
 
     private void UpdateItemUI()
@@ -119,15 +153,47 @@ public class MagicPanel : MonoBehaviour,IPointerEnterHandler,IPointerExitHandler
     }
     
     
-    public void OnPointerEnter(PointerEventData eventData)
-    {
-        if (_isMonitor)
-            Module?.LoadController<GameController>().SetBattleSlowMotion(true);
-    }
-
     public void OnPointerExit(PointerEventData eventData)
     {
-        if (_isMonitor)
+        HoverCard(null);
+    }
+
+    internal void HoverCard(MagicItemUI card)
+    {
+        if (!_isMonitor || (_hoveredCard == card && card)) return;
+        _hoveredCard = card;
+        _hoverReadyAt = Time.unscaledTimeAsDouble + 0.15;
+        if (!card && _reading)
+        {
+            _reading = false;
             Module?.LoadController<GameController>().SetBattleSlowMotion(false);
+        }
+    }
+
+    internal void LeaveCard(MagicItemUI card)
+    {
+        if (_hoveredCard == card) HoverCard(null);
+    }
+
+    private void Update()
+    {
+        if (!_hoveredCard || Module == null) return;
+        if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.DownArrow) ||
+            Input.GetAxisRaw("Mouse ScrollWheel") != 0f)
+        {
+            HoverCard(null);
+            return;
+        }
+        var game = Module.LoadController<GameController>();
+        if (!game.CanOperateBattle)
+        {
+            HoverCard(null);
+            return;
+        }
+        if (!_reading && Time.unscaledTimeAsDouble >= _hoverReadyAt)
+        {
+            _reading = true;
+            game.SetBattleSlowMotion(true);
+        }
     }
 }

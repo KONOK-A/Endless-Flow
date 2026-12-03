@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
@@ -19,6 +20,11 @@ public abstract class EnemyBase : View
     private Vector2 _direction;
     private float _slowMoveFactor = 1f;
     private readonly Dictionary<MagicObject, float> _slowMoveFactors = new();
+    private readonly HashSet<River> _riverHolds = new();
+    private Vector2 _pushVelocity;
+    private double _hitStunUntil;
+    private double _flashUntil;
+    private byte _tintState;
     
     public SpriteRenderer sprite;
     public Color dissolveColor;
@@ -26,13 +32,13 @@ public abstract class EnemyBase : View
     private int _deathFrame;
     private bool _isHurting;
     private Color _originalColor;
-    private readonly Timer _hitFlashTimer = new();
     
     private float _holdTime;
     
     public bool IsDead { get;protected set; }
     internal bool IsAlive => isActiveAndEnabled && !IsDead && Health > 0f;
     internal int SpawnVersion { get; private set; }
+    internal bool IsHeld => _holdTime > 0f || _riverHolds.Count > 0;
     protected bool IsBattleActive => Module?.LoadController<GameController>().IsBattleActive == true;
     private TowerController TowerController => Module.LoadController<TowerController>();
     protected int PlayerLevel => TowerController.TowerGrade;
@@ -47,8 +53,14 @@ public abstract class EnemyBase : View
         _timer = 0f;
         _holdTime = 0f;
         _slowMoveFactors.Clear();
+        _riverHolds.Clear();
         _slowMoveFactor = 1f;
+        _pushVelocity = Vector2.zero;
+        _hitStunUntil = 0;
+        _flashUntil = 0;
         _isHurting = false;
+        _tintState = 0;
+        rigidBody.simulated = true;
         InitializeLevel();
         EnemyGenerator.AllEnemiesOnScene.Add(this);
         sprite.sprite = PlayerLevel switch
@@ -65,8 +77,10 @@ public abstract class EnemyBase : View
         _isHurting = false;
         IsMoving = false;
         _slowMoveFactors.Clear();
+        _riverHolds.Clear();
         _slowMoveFactor = 1f;
         _holdTime = 0f;
+        _pushVelocity = Vector2.zero;
         IsDead = true;
         sprite.color = _originalColor;
         this.Position2D(MagicTower.GlobalPos);
@@ -91,6 +105,9 @@ public abstract class EnemyBase : View
         }
         if (!IsAlive || !IsBattleActive) return;
         _holdTime = Mathf.Max(0f, _holdTime - Time.deltaTime);
+        if (_isHurting && Time.timeAsDouble >= _flashUntil)
+            _isHurting = false;
+        RefreshTint();
         _timer += Time.deltaTime;
         if (_timer < attackCooldown) return;
         _timer = 0f;
@@ -132,22 +149,53 @@ public abstract class EnemyBase : View
 
     private void FixedUpdate()
     {
+        if (IsDead) return;
         _direction = (MagicTower.GlobalPos - transform.Position2D()).normalized;
         sprite.flipX = !(_direction.x > 0);
-        if (IsMoving && _holdTime <= 0f && !IsDead && !_isHurting)
-        {
-            //考虑减速效果
-            rigidBody.linearVelocity = _direction * (BaseMoveSpeed * _slowMoveFactor);
-        }
-        else
-        {
-            rigidBody.linearVelocity = Vector2.zero;
-        }
+        var walking = IsMoving && !IsHeld && Time.timeAsDouble >= _hitStunUntil
+            ? _direction * (BaseMoveSpeed * _slowMoveFactor)
+            : Vector2.zero;
+        rigidBody.linearVelocity = walking + _pushVelocity;
+        _pushVelocity = Vector2.MoveTowards(_pushVelocity, Vector2.zero, 9.5f * Time.fixedDeltaTime);
     }
     public void SetHold(float holdTime)
     {
         if (!(holdTime > 0f) || !IsAlive || !IsBattleActive) return;
         _holdTime = Mathf.Max(_holdTime, holdTime);
+    }
+
+    internal void SetRiverHold(River source, bool hold)
+    {
+        if (hold)
+        {
+            if (IsAlive && IsBattleActive) _riverHolds.Add(source);
+        }
+        else
+        {
+            _riverHolds.Remove(source);
+        }
+    }
+
+    internal void PushOutward(Vector2 direction, float speed)
+    {
+        if (!IsAlive || !IsBattleActive) return;
+        if (direction.sqrMagnitude < 0.000001f) direction = Vector2.up;
+        var push = direction.normalized * speed;
+        if (push.sqrMagnitude >= _pushVelocity.sqrMagnitude) _pushVelocity = push;
+    }
+
+    private void RefreshTint()
+    {
+        byte state = _isHurting ? (byte)3 : IsHeld ? (byte)2 : _slowMoveFactor < 1f ? (byte)1 : (byte)0;
+        if (_tintState == state) return;
+        _tintState = state;
+        sprite.color = state switch
+        {
+            3 => new Color(1f, 0.51f, 0.43f, _originalColor.a),
+            2 => new Color(0.66f, 0.87f, 0.64f, _originalColor.a),
+            1 => new Color(0.65f, 0.82f, 0.95f, _originalColor.a),
+            _ => _originalColor
+        };
     }
 
     internal void AddSlowMoveFactor(MagicObject source, float factor)
@@ -164,8 +212,16 @@ public abstract class EnemyBase : View
 
     private void UpdateSlowMoveFactor()
     {
+        Span<float> strongest = stackalloc float[16];
+        strongest.Clear();
+        foreach (var entry in _slowMoveFactors)
+        {
+            int index = entry.Key.SpellId - 1000;
+            if ((uint)index < (uint)strongest.Length)
+                strongest[index] = Mathf.Max(strongest[index], entry.Value);
+        }
         _slowMoveFactor = 1f;
-        foreach (var factor in _slowMoveFactors.Values)
+        foreach (var factor in strongest)
             _slowMoveFactor *= 1f - factor;
     }
     
@@ -173,29 +229,24 @@ public abstract class EnemyBase : View
     {
         if (!IsAlive || !IsBattleActive || rigidBody == null) return;
         
-        rigidBody.linearVelocity = Vector2.zero;
-        //TODO FloatingTextController.Play(transform.position + Vector3.up,value.ToString("0"),critical);
-        sprite.color = Color.red;
-        //TODO  AudioKit.PlaySound("hit");
-        
-        //结算伤害
         Health -= damage;
         if (Health <= 0)
         {
             Death();
             return;
         }
-        //0.2s的简单受击效果
-        if (_isHurting) return;
-        TimerManager.DelayInvokeNonAlloc(_hitFlashTimer, gameObject, () =>
+        var now = Time.timeAsDouble;
+        if (now >= _hitStunUntil)
         {
-            if (IsDead) return;
-            if (!sprite) return;
-            if(Health <= 0) return;
-            sprite.color = _originalColor;
-            _isHurting = false;
-        }, 0.2f, ignoreTimeScale: false);
-        _isHurting = true;
+            _hitStunUntil = now + 0.2;
+            rigidBody.linearVelocity = _pushVelocity;
+        }
+        if (!_isHurting)
+        {
+            _flashUntil = now + 0.085;
+            _isHurting = true;
+            RefreshTint();
+        }
     }
 
     private void Death()
@@ -204,14 +255,29 @@ public abstract class EnemyBase : View
         Health = 0;
         IsDead = true;
         _deathFrame = Time.frameCount;
+        // A burst can query hundreds of independent centers before the next Update recycles the enemy.
+        // Retire its hitbox now so those damage queries don't repeatedly enumerate the same body.
+        rigidBody.simulated = false;
         sprite.color = _originalColor;
+        EnemyGenerator.AllEnemiesOnScene.Remove(this);
         Module.LoadController<GameController>().AddKillEnemyCount();
         TowerController.AddTowerExp(ConfigConst.OneEnemyExp);
-        var dissolve = deathEffectPrefab ? Module.LoadView<Dissolve>(deathEffectPrefab) : Module.LoadView<Dissolve>("EnemyDieFx");
-        dissolve.Position2D(this.Position2D());
-        dissolve.CopyAppearance(sprite, transform.localScale);
-        EnemyGenerator.AllEnemiesOnScene.Remove(this);
-
+        if (!IsBattleActive) return;
+        try
+        {
+            var dissolve = deathEffectPrefab
+                ? Module.LoadView<Dissolve>(deathEffectPrefab)
+                : Module.LoadView<Dissolve>("EnemyDieFx");
+            if (dissolve)
+            {
+                dissolve.Position2D(this.Position2D());
+                dissolve.CopyAppearance(sprite, transform.localScale);
+            }
+        }
+        catch (Exception exception)
+        {
+            Debug.LogWarning($"敌人消散效果未能播放：{exception.Message}");
+        }
     }
 
     protected abstract void InitializeLevel();

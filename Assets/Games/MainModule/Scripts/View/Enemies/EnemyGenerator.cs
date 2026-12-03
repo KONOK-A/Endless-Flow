@@ -182,7 +182,10 @@ public class EnemyGenerator : View
         return result;
     }
 
-    internal static void GetClosestEnemies(int count, List<EnemyBase> result)
+    internal static void GetClosestEnemies(int count, List<EnemyBase> result) =>
+        GetClosestEnemies(count, result, MagicTower.GlobalPos);
+
+    internal static void GetClosestEnemies(int count, List<EnemyBase> result, Vector2 origin)
     {
         result.Clear();
         count = Math.Min(count, AllEnemiesOnScene.Count);
@@ -193,16 +196,15 @@ public class EnemyGenerator : View
         if (count > 32)
         {
             // Preserve efficient stable sorting for callers asking for a large part of the wave.
-            result.AddRange(AllEnemiesOnScene.Where(enemy => enemy && !enemy.IsDead)
-                .OrderBy(enemy => (enemy.Position2D() - MagicTower.GlobalPos).sqrMagnitude).Take(count));
+            result.AddRange(AllEnemiesOnScene.Where(enemy => enemy && enemy.IsAlive)
+                .OrderBy(enemy => (enemy.Position2D() - origin).sqrMagnitude).Take(count));
             return;
         }
 
         Span<float> distances = stackalloc float[count];
-        var origin = MagicTower.GlobalPos;
         foreach (var enemy in AllEnemiesOnScene)
         {
-            if (!enemy || enemy.IsDead) continue;
+            if (!enemy || !enemy.IsAlive) continue;
             float distance = (enemy.Position2D() - origin).sqrMagnitude;
             int index = result.Count;
             if (index == count)
@@ -224,19 +226,20 @@ public class EnemyGenerator : View
     internal static bool HasLivingEnemy()
     {
         foreach (var enemy in AllEnemiesOnScene)
-            if (enemy && !enemy.IsDead)
+            if (enemy && enemy.IsAlive)
                 return true;
         return false;
     }
 
-    public static EnemyBase GetClosestEnemy()
+    public static EnemyBase GetClosestEnemy() => GetClosestEnemy(MagicTower.GlobalPos);
+
+    internal static EnemyBase GetClosestEnemy(Vector2 origin)
     {
         EnemyBase nearest = null;
         float bestDistance = float.PositiveInfinity;
-        var origin = MagicTower.GlobalPos;
         foreach (var enemy in AllEnemiesOnScene)
         {
-            if (!enemy || enemy.IsDead) continue;
+            if (!enemy || !enemy.IsAlive) continue;
             float distance = (enemy.Position2D() - origin).sqrMagnitude;
             if (distance >= bestDistance) continue;
             nearest = enemy;

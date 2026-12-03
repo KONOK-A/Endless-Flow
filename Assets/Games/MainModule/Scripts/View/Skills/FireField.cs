@@ -1,5 +1,5 @@
 ﻿using Games.MainModule.Scripts.Const;
-using XFGameFramework;
+using UnityEngine;
 using XFGameFramework.Overlap;
 using AudioController = Games.MainModule.Scripts.Controller.AudioController;
 
@@ -7,39 +7,53 @@ using AudioController = Games.MainModule.Scripts.Controller.AudioController;
 public class FireField : MagicObject
 {
     public OverlapCircle2D overlapCircle;
-    private Timer _damageTimer;
+    private SpellWindow _window;
 
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        _window.Stop();
+        if (!overlapCircle) throw new System.InvalidOperationException("林火缺少范围。");
         overlapCircle.Running = false;
-        Module.LoadController<AudioController>().PlaySound(AduioConst.火焰);
-        _damageTimer = TimerManager.RepeatInvoke(gameObject, HurtEnemies, 1f, ignoreTimeScale: false);
-        TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
     }
 
     internal void StartEffects()
     {
-        HurtEnemies();
+        _window.Start(Effects.Duration);
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.火焰);
+        ShowFieldEdge(overlapCircle.Radius, FireInk);
+        Update();
+    }
+
+    private void Update()
+    {
+        if (!_window.Running || !IsCastActive || !IsBattleActive) return;
+        UpdateFieldEdge();
+        while (_window.TakeTick())
+            HurtEnemies();
+        if (_window.IsOver)
+        {
+            _window.Stop();
+            FadeField(0.22f);
+        }
     }
     
     private void HurtEnemies()
     {
         if (!IsCastActive || !IsBattleActive || !RefreshOverlap(overlapCircle)) return;
+        PulseFieldEdge();
 
-        foreach (var hit in overlapCircle.Results)
+        var colliders = OverlapColliders;
+        for (int i = 0; i < colliders.Count; i++)
         {
-            if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
-                enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
+            if (EnemyBase.TryGetLivingEnemy(colliders[i], out var enemy))
+                enemy.TakeDamage(Effects.Value1);
         }
     }
 
     public override void Close()
     {
-        _damageTimer?.Abort();
-        _damageTimer = null;
-        if (overlapCircle)
-            overlapCircle.Results.Clear();
+        _window.Stop();
         base.Close();
     }
     

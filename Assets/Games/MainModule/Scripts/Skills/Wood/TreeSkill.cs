@@ -1,30 +1,20 @@
-﻿using UnityEngine;
-using XFGameFramework.SkillSystem;
+﻿using Games.MainModule.Scripts.Const;
+using Games.MainModule.Scripts.Controller;
+using UnityEngine;
 using Games.MainModule.Scripts.Utility;
 
-public class TreeSkill : SkillBase
+public class TreeSkill : BattleSpell
 {
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    protected override void OnRelease()
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        //根据数量释放数棵树
-        var tower = Releaser as MagicTower;
-        if (tower != null)
+        int count = cast.Effects.Count;
+        for (int i = 0; i < count; i++)
         {
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
-            var count = MagicSkillData.releaseCount[proficiency];
-
-            for (int i = 0; i < count; i++)
-            {
-                int angle = Random.Range(0, 360);
-                var tree = tower.Module.LoadView<Tree>(null, MagicSkillData, proficiency);
-                var rotation = tree.transform.localEulerAngles;
-                rotation.z = angle;
-                tree.transform.localEulerAngles = rotation;
-                tree.DisableMove().Position2D(tower.Position2D());
-            }
+            int angle = Random.Range(0, 360);
+            var tree = cast.Load<Tree>().Position2D(cast.Origin);
+            tree.transform.localRotation = Quaternion.Euler(0f, 0f, angle);
+            cast.StartWith(tree.StartEffects);
         }
+        cast.StartWith(() => cast.Tower.Module.LoadController<AudioController>().PlaySpellSound(AduioConst.生长));
     }
 }

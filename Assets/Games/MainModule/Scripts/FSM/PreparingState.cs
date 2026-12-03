@@ -1,6 +1,8 @@
 using System;
+using System.Collections;
 using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
+using Games.MainModule.UI.LoadingPanel;
 using UnityEngine;
 using XFABManager;
 using XFFSM;
@@ -18,6 +20,8 @@ namespace Games.MainModule.FSM.States
         private bool _settled;
         private bool _buildingBattle;
         private string _error;
+        private LoadingPanel _loading;
+        private IEnumerator _preparation;
 
         public override void OnEnter()
         {
@@ -52,9 +56,10 @@ namespace Games.MainModule.FSM.States
                     return;
                 }
 
-                // Also request a fresh Game scene when restarting from a result in Game.
+                // One overlay owns both scene loading and resource preparation.
+                _loading = PanelLoadRecovery.TryOpen<LoadingPanel>(module, UIType.DontDestroyUI);
                 module.LoadController<SceneController>().LoadScene("Game",
-                    () => Settle(entry, null), error => Settle(entry, error));
+                    () => Settle(entry, null), error => Settle(entry, error), showLoadingPanel: false);
             }
             catch (Exception exception)
             {
@@ -74,7 +79,6 @@ namespace Games.MainModule.FSM.States
 
         public override void OnUpdate()
         {
-            // Wait until SceneController has closed its loading panel before opening another one.
             if (!_settled)
                 return;
 
@@ -82,7 +86,11 @@ namespace Games.MainModule.FSM.States
             {
                 try
                 {
-                    BuildBattle();
+                    _preparation ??= BattleResources.Prepare(Game.Module);
+                    if (_preparation.MoveNext())
+                        return;
+                    if (!Game.PreparationCancelled)
+                        BuildBattle();
                 }
                 catch (Exception exception)
                 {
@@ -120,6 +128,10 @@ namespace Games.MainModule.FSM.States
         public override void OnExit()
         {
             _entry++;
+            (_preparation as IDisposable)?.Dispose();
+            _preparation = null;
+            PanelLoadRecovery.Discard(_loading);
+            _loading = null;
             if (_buildingBattle && nextState != nameof(GameState.Playing) && Game.FlowRunning)
                 BattleScene.Close(Game.Module);
             _buildingBattle = false;

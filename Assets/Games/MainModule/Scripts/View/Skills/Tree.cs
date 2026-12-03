@@ -16,27 +16,30 @@ public class Tree : MagicObject
     private float _hp;
     private Timer _holdTimer;
     private readonly Dictionary<EnemyBase, int> _enemies = new();
+    private Sprite _colliderSprite;
 
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
         if (!polygonCollider)
             polygonCollider = GetComponent<PolygonCollider2D>();
+        if (!polygonCollider || !animator || !spriteRenderer)
+            throw new System.InvalidOperationException("树根缺少轮廓或动画组件。");
         ResetCollider();
         _isAnim = true;
         //根据熟练度设置血量
-        _hp = MagicSkillData.skillValue2[ProficiencyIndex];
-        _holdTimer = TimerManager.RepeatInvoke(gameObject, TieEnemies, 1f, ignoreTimeScale: false);
-        //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
+        _hp = Effects.Value2;
         //播放动画
         animator.Play(Random.Range(0, 2) == 0 ? "Show_Left" : "Show_Right", 0, 0f);
         animator.Update(0f);
         SetCollider();
-        //播放音效
-        Module.LoadController<AudioController>().PlaySound(AduioConst.生长);
     }
 
+    internal void StartEffects()
+    {
+        _holdTimer = TimerManager.RepeatInvoke(gameObject, TieEnemies, 1f, ignoreTimeScale: false);
+        TimerManager.DelayInvoke(gameObject, Close, Effects.Duration, ignoreTimeScale: false);
+    }
     
     
     private void TieEnemies()
@@ -45,7 +48,7 @@ public class Tree : MagicObject
         {
             var enemy = contact.Key;
             if (enemy && enemy.IsAlive && enemy.SpawnVersion == contact.Value)
-                enemy.SetHold(MagicSkillData.skillValue1[ProficiencyIndex]);
+                enemy.SetHold(Effects.Value1);
         }
     }
     public override void TakeDamage(float damage)
@@ -72,7 +75,7 @@ public class Tree : MagicObject
             _enemies.Remove(enemy);
     }
 
-    private void FixedUpdate()
+    protected override void FixedUpdate()
     {
         if(_isAnim)
         {
@@ -83,12 +86,26 @@ public class Tree : MagicObject
     private void SetCollider()
     {
         var sprite = spriteRenderer.sprite;
+        if (sprite == _colliderSprite) return;
+        _colliderSprite = sprite;
         var pathCount = sprite ? sprite.GetPhysicsShapeCount() : 0;
-        polygonCollider.pathCount = pathCount;
-        for (var path = 0; path < pathCount; path++)
+        // Outline edits are applied before the next physics step. Keep the
+        // original mesh mode for the complete polygon, not each intermediate path.
+        polygonCollider.enabled = false;
+        bool delaunay = polygonCollider.useDelaunayMesh;
+        polygonCollider.useDelaunayMesh = false;
+        try
         {
-            sprite.GetPhysicsShape(path, _points);
-            polygonCollider.SetPath(path, _points);
+            polygonCollider.pathCount = pathCount;
+            for (var path = 0; path < pathCount; path++)
+            {
+                sprite.GetPhysicsShape(path, _points);
+                polygonCollider.SetPath(path, _points);
+            }
+        }
+        finally
+        {
+            polygonCollider.useDelaunayMesh = delaunay;
         }
         polygonCollider.enabled = pathCount > 0;
     }
@@ -98,6 +115,7 @@ public class Tree : MagicObject
         if (!polygonCollider) return;
         polygonCollider.enabled = false;
         polygonCollider.pathCount = 0;
+        _colliderSprite = null;
     }
 
     public void AnimEnd()

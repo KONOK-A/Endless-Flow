@@ -8,57 +8,66 @@ public class PoisonFlower : MagicObject
 {
     public Animator animator;
     public OverlapCircle2D overlapCircle;
-    private Timer _damageTimer;
+    private SpellWindow _window;
     
     
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        _window.Stop();
+        if (!animator || !overlapCircle) throw new System.InvalidOperationException("毒花缺少动画或范围。");
         overlapCircle.Running = false;
-        Module.LoadController<AudioController>().PlaySound(AduioConst.毒花放);
-        animator.Play("Show");
-        _damageTimer = TimerManager.RepeatInvoke(gameObject, HurtAndTieEnemies, 1f, ignoreTimeScale: false);
-        //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Hide, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
     }
 
     internal void StartEffects()
     {
-        HurtAndTieEnemies();
+        animator.Play("Show", 0, 0f);
+        _window.Start(Effects.Duration);
+        ShowFieldEdge(overlapCircle.Radius, WoodInk);
+        Update();
+    }
+
+    private void Update()
+    {
+        if (!_window.Running || !IsCastActive || !IsBattleActive) return;
+        UpdateFieldEdge();
+        while (_window.TakeTick())
+            HurtAndTieEnemies();
+        if (_window.IsOver)
+            Hide();
     }
 
     private void HurtAndTieEnemies()
     {
         if (!IsCastActive || !IsBattleActive || !RefreshOverlap(overlapCircle)) return;
+        PulseFieldEdge();
+        var colliders = OverlapColliders;
 
         //造成伤害
-        foreach (var hit in overlapCircle.Results)
+        for (int i = 0; i < colliders.Count; i++)
         {
-            if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
-                enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
+            if (EnemyBase.TryGetLivingEnemy(colliders[i], out var enemy))
+                enemy.TakeDamage(Effects.Value1);
         }
         //造成束缚
-        foreach (var hit in overlapCircle.Results)
+        foreach (var collider in colliders)
         {
-            if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
-                enemy.SetHold(MagicSkillData.skillValue2[ProficiencyIndex]);
+            if (EnemyBase.TryGetLivingEnemy(collider, out var enemy))
+                enemy.SetHold(Effects.Value2);
         }
     }
 
     private void Hide()
     {
         animator.Play("Hide");
-        _damageTimer?.Abort();
-        _damageTimer = null;
+        _window.Stop();
+        HideFieldEdge();
         TimerManager.DelayInvoke(gameObject, Close, 0.45f, ignoreTimeScale: false);
     }
 
     public override void Close()
     {
-        _damageTimer?.Abort();
-        _damageTimer = null;
-        if (overlapCircle)
-            overlapCircle.Results.Clear();
+        _window.Stop();
         base.Close();
     }
     

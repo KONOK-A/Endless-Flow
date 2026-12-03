@@ -22,7 +22,7 @@ MonoBehaviour:
   duration: 0
   canbe_released_at_the_same_time: 
   active_cancellation: 0
-  description: "\u51E0\u6761\u4F38\u5411\u968F\u673A\u70B9\u4F4D\u7684\u6DF1\u6811\u6839\uFF0C\u80FD\u675F\u7F1A\u602A\u7269\u5E76\u963B\u6321\u602A\u7269\u4E0E\u5F39\u5E55"
+  description: "\u4ECE\u6CD5\u5854\u4F38\u51FA\u7684\u6DF1\u6839\uFF0C\u963B\u6321\u654C\u4EBA\u548C\u5F39\u5E55\uFF0C\u5E76\u675F\u7F1A\u63A5\u89E6\u6DF1\u6839\u7684\u654C\u4EBA\u3002"
   skill_class_full_name: TreeSkill
   skill_class_guid: afc6b457292f4289b50cf1f3a2972bd2
   elementType: 1

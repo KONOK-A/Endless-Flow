@@ -168,9 +168,14 @@ public class MagicItemUI : Panel, ISelectHandler, IPointerEnterHandler, IPointer
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        _description = Module.LoadPanel<Description>();
-        _description.SetText(Module.LoadController<MagicController>().GetMagicInfo(MagicSkillID).description);
-        _description.Position2D(transform.Position2D() + new Vector2(400, 0));
+        _description ??= PanelLoadRecovery.TryOpen<Description>(Module);
+        if (_description)
+        {
+            _description.SetText(Module.LoadController<MagicController>().GetMagicInfo(MagicSkillID).description);
+            _description.Position2D(transform.Position2D() + new Vector2(400, 0));
+        }
+        if (_isMonitor)
+            GetComponentInParent<MagicPanel>()?.HoverCard(this);
         outline.enabled = true;
     }
 
@@ -191,6 +196,8 @@ public class MagicItemUI : Panel, ISelectHandler, IPointerEnterHandler, IPointer
 
     private void CloseDescription()
     {
+        if (_isMonitor)
+            GetComponentInParent<MagicPanel>()?.LeaveCard(this);
         if (_description != null)
             _description.Close();
         _description = null;

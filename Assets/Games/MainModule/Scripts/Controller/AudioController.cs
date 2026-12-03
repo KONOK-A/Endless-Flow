@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using XFABManager;
 using XFGameFramework;
@@ -7,6 +8,9 @@ namespace Games.MainModule.Scripts.Controller
 {
     public class AudioController : XFGameFramework.Controller
     {
+        private readonly Dictionary<string, double> _nextSpellSound = new();
+        private readonly Dictionary<string, AudioClip> _clips = new();
+
         public override void OnInit()
         {
             base.OnInit();
@@ -24,7 +28,7 @@ namespace Games.MainModule.Scripts.Controller
                 return;
             }
 
-            AudioClip audioClip = AssetBundleManager.LoadAsset<AudioClip>(Module.ProjectName, asset_name);
+            AudioClip audioClip = GetClip(asset_name);
             if (audioClip == null) return;
             //最后一个参数设置为true，可以让音效只播放一次，且可同时播放多个
             AudioPlayer.Play(AudioType.BGM.ToString(), audioClip, false);
@@ -32,9 +36,52 @@ namespace Games.MainModule.Scripts.Controller
 
         public void PlaySound(string asset_name)
         {
-            AudioClip audioClip = AssetBundleManager.LoadAsset<AudioClip>(Module.ProjectName, asset_name);
+            AudioClip audioClip = GetClip(asset_name);
             if (audioClip == null) return;
             AudioPlayer.Play(AudioType.Sound.ToString(), audioClip, true);
+        }
+
+        internal void PreloadBattleClip(string assetName)
+        {
+            try
+            {
+                var clip = GetClip(assetName);
+                if (clip && clip.loadType != AudioClipLoadType.Streaming && clip.loadState == AudioDataLoadState.Unloaded)
+                    clip.LoadAudioData();
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning($"音效 {assetName} 未预加载：{exception.Message}");
+            }
+        }
+
+        private AudioClip GetClip(string assetName)
+        {
+            if (_clips.TryGetValue(assetName, out var clip) && clip) return clip;
+            clip = AssetBundleManager.LoadAsset<AudioClip>(Module.ProjectName, assetName);
+            if (clip) _clips[assetName] = clip;
+            return clip;
+        }
+
+        internal void PlaySpellSound(string assetName, float minimumInterval = 0f, float gain = 0.8f)
+        {
+            try
+            {
+                var bus = AudioPlayer.GetAuidoController(AudioType.Sound.ToString());
+                if (bus == null || bus.Mute || bus.Volume <= 0f) return;
+                double now = Time.unscaledTimeAsDouble;
+                if (minimumInterval > 0f && _nextSpellSound.TryGetValue(assetName, out var next) && now < next)
+                    return;
+                var clip = GetClip(assetName);
+                if (!clip) return;
+                if (minimumInterval > 0f)
+                    _nextSpellSound[assetName] = now + minimumInterval;
+                bus.AudioSource.PlayOneShot(clip, gain);
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning($"音效 {assetName} 未播放：{exception.Message}");
+            }
         }
 
         public void SetBGMVolume(float amount)

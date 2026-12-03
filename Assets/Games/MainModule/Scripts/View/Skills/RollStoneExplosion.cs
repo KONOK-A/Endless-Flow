@@ -5,6 +5,6 @@ public class RollStoneExplosion : Explosion
 {
     protected override void PlayFX()
     {
-        Module.LoadController<AudioController>().PlaySound(AduioConst.石头爆炸);
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.石头爆炸, 0.09f);
     }
 }

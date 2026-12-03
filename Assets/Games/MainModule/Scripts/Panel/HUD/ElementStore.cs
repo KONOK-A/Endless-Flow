@@ -11,8 +11,6 @@ public class ElementStore : MonoBehaviour
     public Button gyButton;
     public Image gyButtonImage;
     public float cooldown;
-    private float _cooldownTimer;
-    private bool _isGying;
     [SerializeField] private ElementTextBinding[] elementTexts = Array.Empty<ElementTextBinding>();
     public Module Module { get; set; }
     private ElementController ElementController => Module.LoadController<ElementController>();
@@ -25,45 +23,22 @@ public class ElementStore : MonoBehaviour
 
     private void Update()
     {
-        if (_isGying)
-        {
-            _cooldownTimer -= Time.deltaTime;
-            gyButtonImage.fillAmount = _cooldownTimer / cooldown;
-            if (_cooldownTimer <= 0)
-            {
-                gyButtonImage.fillAmount = 1;
-                gyButtonImage.color = Color.white;
-                gyButton.interactable = true;
-                _cooldownTimer = 0;
-                _isGying = false;
-            }
-        }
-        if (Input.GetKeyDown(KeyCode.E) && Time.timeScale != 0)
-        {
-            if(_isGying) return;
+        if (Module == null) return;
+        UpdateCooldown();
+        if (Input.GetKeyDown(KeyCode.E))
             GyStart();
-        }
     }
 
     private void OnDisable()
     {
         EventManager.RemoveEvent(EventConst.ElementStoreChange, UpdateView);
-        gyButtonImage.fillAmount = 1;
-        gyButtonImage.color = Color.white;
-        gyButton.interactable = true;
     }
 
     public void GyStart()
     {
-        if (_isGying || !Module.LoadController<GameController>().CanOperateBattle)
+        if (Module == null || !ElementController.TryRedistribute(cooldown))
             return;
-        _isGying = true;
-        gyButton.interactable = false;
-        _cooldownTimer = cooldown;//冷却开始
-        gyButtonImage.fillAmount = 1;
-        gyButtonImage.color = new Color(0.2f,0.2f,0.2f,1);
-        ElementController.Redistribute();
-        Module.LoadController<AudioController>().PlaySound(AduioConst.归元);
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.归元);
     }
 
     internal void UpdateView()
@@ -71,11 +46,21 @@ public class ElementStore : MonoBehaviour
         if (Module == null)
             return;
 
+        UpdateCooldown();
         foreach (var binding in elementTexts)
         {
             if (binding.text != null)
                 binding.text.text = ElementController.GetMagicElementCount(binding.element).ToString();
         }
+    }
+
+    private void UpdateCooldown()
+    {
+        var remaining = ElementController.RedistributionRemaining;
+        bool busy = remaining > 0;
+        gyButton.interactable = !busy && Module.LoadController<GameController>().CanOperateBattle;
+        gyButtonImage.fillAmount = busy ? remaining / cooldown : 1f;
+        gyButtonImage.color = busy ? new Color(0.2f, 0.2f, 0.2f, 1f) : Color.white;
     }
     
     

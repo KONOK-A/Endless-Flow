@@ -20,6 +20,7 @@ namespace Games.MainModule.Scripts.Controller
         private bool _switching;
         private GameState? _queuedState;
         private bool _slowMotion;
+        private float _normalFixedStep;
         private string _menuError;
 
         internal bool FlowRunning => _flow != null;
@@ -47,6 +48,7 @@ namespace Games.MainModule.Scripts.Controller
                 return;
 
             _model = Module.GetModel<GameModel>();
+            _normalFixedStep = Time.fixedDeltaTime;
             var asset = AssetBundleManager.LoadAsset<RuntimeFSMController>(Module.ProjectName, FlowName);
             if (asset == null)
                 throw new InvalidOperationException("无法加载 GameState 状态机。");
@@ -60,6 +62,7 @@ namespace Games.MainModule.Scripts.Controller
                 FSMController.RemoveFSM(FlowName);
             _flow = null;
             Time.timeScale = 1f;
+            RestorePhysicsStep();
         }
 
         public void StartNewGame()
@@ -110,9 +113,10 @@ namespace Games.MainModule.Scripts.Controller
             SwitchTo(GameState.Preparing);
         }
 
-        internal void ResetBattle()
+    internal void ResetBattle()
         {
             _model.ResetBattleCounters();
+            Module.LoadController<ElementController>().ResetRedistribution();
             EndReason = BattleEndReason.None;
             ResultSaveFailed = false;
         }
@@ -154,11 +158,21 @@ namespace Games.MainModule.Scripts.Controller
         {
             _pauseOwners.Clear();
             _slowMotion = false;
+            RestorePhysicsStep();
         }
 
         private void RefreshBattleTimeScale()
         {
-            Time.timeScale = _pauseOwners.Count > 0 ? 0f : _slowMotion ? 0.1f : 1f;
+            var scale = _pauseOwners.Count > 0 ? 0f : _slowMotion ? 0.1f : 1f;
+            Time.timeScale = scale;
+            if (_normalFixedStep > 0f)
+                Time.fixedDeltaTime = scale == 0f ? _normalFixedStep : _normalFixedStep * scale;
+        }
+
+        private void RestorePhysicsStep()
+        {
+            if (_normalFixedStep > 0f)
+                Time.fixedDeltaTime = _normalFixedStep;
         }
 
         internal void BeginAnchorEnd()
@@ -187,6 +201,7 @@ namespace Games.MainModule.Scripts.Controller
         {
             EndReason = reason;
             Time.timeScale = 0f;
+            RestorePhysicsStep();
             SwitchTo(GameState.Finishing);
         }
 

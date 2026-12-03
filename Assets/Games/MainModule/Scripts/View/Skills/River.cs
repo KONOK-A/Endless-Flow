@@ -7,7 +7,6 @@ using AudioController = Games.MainModule.Scripts.Controller.AudioController;
 public class River : MagicObject
 {
     public OverlapCircle2D overlapCircle;
-    private Timer _holdTimer;
     private Timer _entryTimer;
     private HashSet<(EnemyBase Enemy, int SpawnVersion)> _inside = new();
     private HashSet<(EnemyBase Enemy, int SpawnVersion)> _detected = new();
@@ -15,46 +14,60 @@ public class River : MagicObject
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
+        if (!overlapCircle || overlapCircle.DetectionNumber <= 0f)
+            throw new System.InvalidOperationException("护城河缺少控制范围。");
         overlapCircle.Running = false;
-        Module.LoadController<AudioController>().PlaySound(AduioConst.地震);
-        _holdTimer = TimerManager.RepeatInvoke(gameObject, () => TieEnemies(refreshExisting: true), 1f, ignoreTimeScale: false);
-        _entryTimer = TimerManager.RepeatInvoke(gameObject, () => TieEnemies(refreshExisting: false),
-            1f / overlapCircle.DetectionNumber, ignoreTimeScale: overlapCircle.UpdateMode == OverlapUpdateMode.UnscaledTime);
-        //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
     }
 
     internal void StartEffects()
     {
-        TieEnemies(refreshExisting: true);
+        ShowFieldEdge(overlapCircle.Radius, WaterInk);
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.地震);
+        _entryTimer = TimerManager.RepeatInvoke(gameObject, HoldInside,
+            1f / overlapCircle.DetectionNumber, ignoreTimeScale: false);
+        TimerManager.DelayInvoke(gameObject, Finish, Effects.Duration, ignoreTimeScale: false);
+        HoldInside();
     }
 
-    private void TieEnemies(bool refreshExisting)
+    private void HoldInside()
     {
         if (!IsCastActive || !IsBattleActive || !RefreshOverlap(overlapCircle)) return;
 
-        foreach (var hit in overlapCircle.Results)
+        foreach (var collider in OverlapColliders)
         {
-            if (!EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
+            if (!EnemyBase.TryGetLivingEnemy(collider, out var enemy))
                 continue;
 
             var target = (enemy, enemy.SpawnVersion);
-            if (_detected.Add(target) && (refreshExisting || !_inside.Contains(target)))
-                enemy.SetHold(MagicSkillData.skillValue1[ProficiencyIndex]);
+            if (_detected.Add(target) && !_inside.Contains(target))
+                enemy.SetRiverHold(this, true);
         }
+        foreach (var target in _inside)
+            if (target.Enemy && target.Enemy.SpawnVersion == target.SpawnVersion && !_detected.Contains(target))
+                target.Enemy.SetRiverHold(this, false);
         _inside.Clear();
         (_inside, _detected) = (_detected, _inside);
     }
-    public override void Close()
+    private void Finish()
     {
-        _holdTimer?.Abort();
-        _holdTimer = null;
+        RemoveHolds();
+        FadeField(0.22f);
+    }
+
+    private void RemoveHolds()
+    {
         _entryTimer?.Abort();
         _entryTimer = null;
+        foreach (var target in _inside)
+            if (target.Enemy && target.Enemy.SpawnVersion == target.SpawnVersion)
+                target.Enemy.SetRiverHold(this, false);
         _inside.Clear();
         _detected.Clear();
-        if (overlapCircle)
-            overlapCircle.Results.Clear();
-        base.Close();
+    }
+
+    protected override void OnDisable()
+    {
+        RemoveHolds();
+        base.OnDisable();
     }
 }

@@ -5,6 +5,7 @@ using Games.MainModule.Scripts.Utility;
 
 public class RollStone : MagicObject
 {
+    internal const string ExplosionAsset = nameof(RollStoneExplosion);
     private static readonly int AnimType = Animator.StringToHash("AnimType");
     public Animator animator;
     private float _hp;
@@ -15,13 +16,15 @@ public class RollStone : MagicObject
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
-        Module.LoadController<AudioController>().PlaySound(AduioConst.地震);
-        _hp = MagicSkillData.skillValue2[ProficiencyIndex];
+        if (!animator || !rigidBody) throw new System.InvalidOperationException("滚石缺少移动或动画组件。");
+        _hp = Effects.Value2;
         _hpMax = _hp;
         animator.SetInteger(AnimType, 0);
-        _remainingLifetime = MagicSkillData.durations[ProficiencyIndex];
+        _remainingLifetime = Effects.Duration;
         _detonated = false;
     }
+
+    internal void StartEffects() => Module.LoadController<AudioController>().PlaySpellSound(AduioConst.地震);
 
     private void Update()
     {
@@ -33,11 +36,14 @@ public class RollStone : MagicObject
 
     private void OnCollisionEnter2D(Collision2D other)
     {
-        if (IsCastActive && !_detonated && EnemyBase.TryGetLivingEnemy(other.collider, out var enemy))
+        if (!IsCastActive || _detonated || !IsBattleActive) return;
+        if (EnemyBase.TryGetLivingEnemy(other.collider, out var enemy))
         {
             //伤害一次敌人
-            enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
+            enemy.TakeDamage(Effects.Value1);
         }
+        else if (other.gameObject.layer == LayerMask.NameToLayer("Map"))
+            Detonate();
     }
     public override void TakeDamage(float damage)
     {
@@ -58,17 +64,22 @@ public class RollStone : MagicObject
         }
         
         if (_hp <= 0)
+            Detonate();
+    }
+
+    private void Detonate()
+    {
+        _detonated = true;
+        _hp = 0f;
+        DisableMove();
+        var position = FlightPosition;
+        var scale = transform.localScale.x;
+        var damage = Effects.BlastDamage;
+        var explosion = SpellViewLoader.TryLoad<Explosion>(Module, ExplosionAsset);
+        if (explosion)
         {
-            _detonated = true;
-            _hp = 0f;
-            //显示一个爆炸效果 效果中造成伤害
-            var explosionDamage = MagicSkillData.skillValue1[ProficiencyIndex + 5];
-            Module.LoadView<Explosion>("RollStoneExplosion")
-                .Position2D(transform.Position2D())
-                .WithDamage(explosionDamage, explosionDamage)
-                .SetScale(transform.localScale.x);
-            //血量为0，直接消失
-            Close();
+            explosion.Position2D(position).WithDamage(damage, damage).SetScale(scale);
         }
+        Close();
     }
 }

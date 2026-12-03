@@ -22,7 +22,7 @@ MonoBehaviour:
   duration: 0
   canbe_released_at_the_same_time: 
   active_cancellation: 0
-  description: "\u4E00\u7247\u73AF\u7ED5\u6CD5\u5854\u7684\u85E4\u8513\uFF0C\u719F\u7EC3\u540E\u589E\u52A0\u51CF\u901F\u6548\u679C"
+  description: "\u73AF\u7ED5\u6CD5\u5854\u7684\u85E4\u8513\uFF0C\u6301\u7EED\u9020\u6210\u4F24\u5BB3\u5E76\u51CF\u901F\u654C\u4EBA\u3002"
   skill_class_full_name: CirrusSkill
   skill_class_guid: f087cd1df2ff8aa40ad640766930e170
   elementType: 1

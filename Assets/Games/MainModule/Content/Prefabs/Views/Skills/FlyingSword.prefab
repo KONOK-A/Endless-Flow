@@ -76,7 +76,7 @@ TrailRenderer:
   m_SortingLayerID: -1650781969
   m_SortingLayer: 5
   m_SortingOrder: 1
-  m_Time: 1.5
+  m_Time: 0.43
   m_PreviewTimeScale: 1
   m_Parameters:
     serializedVersion: 3
@@ -116,8 +116,8 @@ TrailRenderer:
       m_RotationOrder: 4
     colorGradient:
       serializedVersion: 2
-      key0: {r: 0.15686275, g: 0.14901961, b: 0.14509805, a: 1}
-      key1: {r: 0.7960785, g: 0.7960785, b: 0.79215693, a: 0.78431374}
+      key0: {r: 0.86, g: 0.70, b: 0.40, a: 0.72}
+      key1: {r: 0.54, g: 0.46, b: 0.33, a: 0}
       key2: {r: 0.7960785, g: 0.7960785, b: 0.79215693, a: 0.078431375}
       key3: {r: 0, g: 0, b: 0, a: 0}
       key4: {r: 0, g: 0, b: 0, a: 0}
@@ -168,7 +168,6 @@ GameObject:
   - component: {fileID: 9128630157199558170}
   - component: {fileID: 4817071409195912732}
   - component: {fileID: 2438978672285701604}
-  - component: {fileID: 1905428825862605118}
   - component: {fileID: 7833204852646530225}
   m_Layer: 8
   m_Name: FlyingSword
@@ -231,7 +230,7 @@ Rigidbody2D:
   m_ExcludeLayers:
     serializedVersion: 2
     m_Bits: 0
-  m_Interpolate: 0
+  m_Interpolate: 1
   m_SleepingMode: 1
   m_CollisionDetection: 1
   m_Constraints: 4
@@ -278,7 +277,7 @@ SpriteRenderer:
   m_SortingLayerID: -1650781969
   m_SortingLayer: 5
   m_SortingOrder: 0
-  m_Sprite: {fileID: 21300000, guid: f11ae8b3aba8b8f44b34cb4ef95e8899, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2fa68820bf6048e5a82a60387c0e15c0, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -289,28 +288,6 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_MaskInteraction: 0
   m_SpriteSortPoint: 0
---- !u!95 &1905428825862605118
-Animator:
-  serializedVersion: 7
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8433108849032837034}
-  m_Enabled: 1
-  m_Avatar: {fileID: 0}
-  m_Controller: {fileID: 9100000, guid: 37e2dbc5e9bbf004e8283bdd062288f1, type: 2}
-  m_CullingMode: 0
-  m_UpdateMode: 0
-  m_ApplyRootMotion: 0
-  m_LinearVelocityBlending: 0
-  m_StabilizeFeet: 0
-  m_AnimatePhysics: 0
-  m_WarningMessage: 
-  m_HasTransformHierarchy: 1
-  m_AllowConstantClipSamplingOptimization: 1
-  m_KeepAnimatorStateOnDisable: 0
-  m_WriteDefaultValuesOnDisable: 0
 --- !u!61 &7833204852646530225
 BoxCollider2D:
   m_ObjectHideFlags: 0

@@ -7,18 +7,15 @@ public static class RandomPosGenerater
 {
     public static List<Vector2> GetRandomPositionsInCircle(int radius, Vector2 center, int count)
     {
-        Vector2[] allArea = { new(radius, radius), new(radius, -radius), new(-radius, radius), new(-radius, -radius) };
-        var allPos = new List<Vector2>();
-        for(var i=0;i<count;i++)
+        var allPos = new List<Vector2>(count);
+        if (count == 0) return allPos;
+        var firstAngle = Random.Range(0f, 360f);
+        var sector = 360f / count;
+        for (var i = 0; i < count; i++)
         {
-            var pos = Random.insideUnitCircle;
-
-            var x = Mathf.Abs(pos.x);
-            var y = Mathf.Abs(pos.y);
-
-            var index = i % allArea.Length;//计算allArea的下标
-            var point = new Vector2(x, y) * allArea[index] + center;
-            allPos.Add(point);
+            var angle = (firstAngle + sector * (i + Random.Range(0.15f, 0.85f))) * Mathf.Deg2Rad;
+            var offset = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * (radius * Mathf.Sqrt(Random.value));
+            allPos.Add(center + offset);
         }
         return allPos;
     }

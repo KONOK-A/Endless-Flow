@@ -8,23 +8,35 @@ public class Cirrus : SlowingMagicObject
 {
     public Animator animator;
     public OverlapArea2D overlapCircle;
+    [SerializeField] private Sprite boundary;
     protected override OverlapBase2D SlowOverlap => overlapCircle;
-    private Timer _damageTimer;
+    private SpellWindow _window;
 
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
-        animator.Play("Show");
-        _damageTimer = TimerManager.RepeatInvoke(gameObject, HurtEnemies, 1f, ignoreTimeScale: false);
-        //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Hide, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
-        Module.LoadController<AudioController>().PlaySound(AduioConst.生长);
+        _window.Stop();
+        if (!animator) throw new System.InvalidOperationException("蔓生缺少动画组件。");
     }
 
     internal void StartEffects()
     {
-        if (StartSlowing(MagicSkillData.skillValue2[ProficiencyIndex]))
+        animator.Play("Show", 0, 0f);
+        if (boundary) ShowFieldEdge(0f, WoodInk, boundary);
+        _window.Start(Effects.Duration);
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.生长);
+        if (_window.TakeTick() && StartSlowing(Effects.Value2))
             DamageDetectedEnemies();
+    }
+
+    private void Update()
+    {
+        if (!_window.Running || !IsCastActive || !IsBattleActive) return;
+        UpdateFieldEdge();
+        while (_window.TakeTick())
+            HurtEnemies();
+        if (_window.IsOver)
+            Hide();
     }
 
     private void HurtEnemies()
@@ -35,26 +47,27 @@ public class Cirrus : SlowingMagicObject
 
     private void DamageDetectedEnemies()
     {
-        foreach (var hit in overlapCircle.Results)
+        PulseFieldEdge();
+        var colliders = OverlapColliders;
+        for (int i = 0; i < colliders.Count; i++)
         {
-            if (EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy))
-                enemy.TakeDamage(MagicSkillData.skillValue1[ProficiencyIndex]);
+            if (EnemyBase.TryGetLivingEnemy(colliders[i], out var enemy))
+                enemy.TakeDamage(Effects.Value1);
         }
     }
 
     private void Hide()
     {
         animator.Play("Close");
+        HideFieldEdge();
         StopSlowing();
-        _damageTimer?.Abort();
-        _damageTimer = null;
+        _window.Stop();
         TimerManager.DelayInvoke(gameObject, Close, 0.75f, ignoreTimeScale: false);
     }
 
     public override void Close()
     {
-        _damageTimer?.Abort();
-        _damageTimer = null;
+        _window.Stop();
         base.Close();
     }
 }

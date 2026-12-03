@@ -1,29 +1,20 @@
 ﻿
 
-using Unity.VisualScripting;
-using XFGameFramework.SkillSystem;
+using Games.MainModule.Scripts.Const;
+using Games.MainModule.Scripts.Controller;
 using Games.MainModule.Scripts.Utility;
 
-public class PoisonFlowerSkill : SkillBase
+public class PoisonFlowerSkill : BattleSpell
 {
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    protected override void OnRelease()
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        //根据数量释放数朵毒花
-        var tower = Releaser as MagicTower;
-        if (tower != null)
+        var positions = RandomPosGenerater.GetRandomPositionsInCircle(6, cast.Origin, cast.Effects.Count);
+        foreach (var position in positions)
         {
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
-            var count = MagicSkillData.releaseCount[proficiency];
-            var posList = RandomPosGenerater.GetRandomPositionsInCircle(6,tower.Position2D(), count);
-            foreach (var pos in posList)
-            {
-                var flower = tower.Module.LoadView<PoisonFlower>(null, MagicSkillData, proficiency);
-                flower.DisableMove().Position2D(pos).SetScale(MagicSkillData.range[proficiency]);
-                flower.StartEffects();
-            }
+            var flower = cast.Load<PoisonFlower>().Position2D(position);
+            flower.SetScale(cast.Effects.Range);
+            cast.StartWith(flower.StartEffects);
         }
+        cast.StartWith(() => cast.Tower.Module.LoadController<AudioController>().PlaySpellSound(AduioConst.毒花放));
     }
 }

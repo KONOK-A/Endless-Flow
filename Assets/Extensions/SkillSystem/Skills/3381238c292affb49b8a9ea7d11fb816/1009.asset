@@ -22,7 +22,7 @@ MonoBehaviour:
   duration: 0
   canbe_released_at_the_same_time: 
   active_cancellation: 0
-  description: "\u51E0\u628A\u8FFD\u8E2A\u602A\u7269\u4E14\u80FD\u7A7F\u900F\u7684\u94F6\u5251"
+  description: "\u5251\u9635\u63A5\u8FDE\u653E\u51FA\u98DE\u5251\uFF0C\u8FFD\u51FB\u5E76\u8D2F\u7A7F\u654C\u4EBA\u3002"
   skill_class_full_name: FlyingSwordSkill
   skill_class_guid: 5d52f1dce1e64f489a49489fe4808cd2
   elementType: 0

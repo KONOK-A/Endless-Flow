@@ -6,10 +6,14 @@
         public const string GameBgm = "bgm2";
         public const string ButtonSound = "按钮";
         public const string 剑声 = "剑声";
+        public const string 剑击 = "剑击";
         public const string 剑阵 = "剑阵";
         public const string 升级 = "升级";
         public const string 地震 = "地震";
         public const string 岩浆流动 = "岩浆流动";
+        public const string 岩浆爆炸 = "岩浆爆炸";
+        public const string 岩层拦截 = "岩层拦截";
+        public const string 回生 = "回生";
         public const string 建筑受伤 = "建筑受伤";
         public const string 归元 = "归元";
         public const string 怪物弹幕 = "怪物弹幕";

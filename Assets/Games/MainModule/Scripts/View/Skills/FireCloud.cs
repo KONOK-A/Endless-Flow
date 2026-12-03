@@ -8,7 +8,8 @@ using AudioController = Games.MainModule.Scripts.Controller.AudioController;
 public class FireCloud : SlowingMagicObject
 {
     public OverlapCapsule2D overlapCapsule;
-    private Timer _damageTimer;
+    private SpellWindow _window;
+    private float _floatSpeed;
     protected override OverlapBase2D SlowOverlap => overlapCapsule;
 
     public FireCloud SetTarget(EnemyBase target)
@@ -20,30 +21,35 @@ public class FireCloud : SlowingMagicObject
     public override void OnLoaded(params object[] param)
     {
         base.OnLoaded(param);
-        Module.LoadController<AudioController>().PlaySound(AduioConst.岩浆流动);
-        _damageTimer = TimerManager.RepeatInvoke(gameObject, HurtEnemies, 1f, ignoreTimeScale: false);
-        //根据熟练度设置存在时间
-        TimerManager.DelayInvoke(gameObject, Close, MagicSkillData.durations[ProficiencyIndex], ignoreTimeScale: false);
+        _window.Stop();
+        _floatSpeed = 1f;
     }
 
     internal void StartEffects()
     {
-        StartSlowing(MagicSkillData.skillValue2[ProficiencyIndex]);
-        HurtEnemies();
+        _window.Start(Effects.Duration);
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.岩浆流动);
+        if (_window.TakeTick() && StartSlowing(Effects.Value2))
+            DamageDetectedEnemies();
     }
 
     private void HurtEnemies()
     {
         if (!IsCastActive || !IsBattleActive || !RefreshOverlap(overlapCapsule)) return;
+        DamageDetectedEnemies();
+    }
 
+    private void DamageDetectedEnemies()
+    {
         FireCloudExplosion burst = null;
-        foreach (var hit in overlapCapsule.Results)
+        foreach (var collider in OverlapColliders)
         {
-            if (!EnemyBase.TryGetLivingEnemy(hit.collider, out var enemy)) continue;
+            if (!EnemyBase.TryGetLivingEnemy(collider, out var enemy)) continue;
             if (burst == null)
             {
-                burst = Module.LoadView<FireCloudExplosion>(FireCloudExplosion.AssetNameInBundle);
-                var damage = MagicSkillData.skillValue1[ProficiencyIndex];
+                burst = SpellViewLoader.TryLoad<FireCloudExplosion>(Module, FireCloudExplosion.AssetNameInBundle);
+                if (!burst) return;
+                var damage = Effects.Value1;
                 burst.WithDamage(damage, damage).SetScale(transform.localScale.x);
             }
             burst.AddCenter(enemy.Position2D());
@@ -52,15 +58,35 @@ public class FireCloud : SlowingMagicObject
 
     private void Update()
     {
+        if (!_window.Running || !IsCastActive || !IsBattleActive) return;
+        while (_window.TakeTick())
+            HurtEnemies();
+        if (_window.IsOver)
+        {
+            _window.Stop();
+            StopSlowing();
+            DisableMove();
+            FadeField(0.28f);
+        }
+    }
+
+    protected override void Steer()
+    {
         var target = GetTrackingTarget();
-        if (target)
-            Direction = this.DirectionTo(target).normalized;
+        if (target && (target.Position2D() - FlightPosition).sqrMagnitude > 0.025f)
+        {
+            TurnTowards(target, 220f);
+            Speed = Mathf.MoveTowards(Speed, _floatSpeed, 5f * Time.fixedDeltaTime);
+        }
+        else
+        {
+            Speed = Mathf.MoveTowards(Speed, 0f, 5f * Time.fixedDeltaTime);
+        }
     }
 
     public override void Close()
     {
-        _damageTimer?.Abort();
-        _damageTimer = null;
+        _window.Stop();
         base.Close();
     }
 }

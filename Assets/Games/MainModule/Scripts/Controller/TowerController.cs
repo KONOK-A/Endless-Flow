@@ -39,15 +39,15 @@ public class TowerController : Controller
             //等级升级血量回满
             towerModel.Hp = ConfigConst.TowerGradeMaxHp[towerModel.Grade];
             Module.LoadController<SkillRewardController>().Enqueue(towerModel.Grade);
-            Module.LoadController<AudioController>().PlaySound(AduioConst.升级);
-            EventManager.TriggerEvent(EventConst.TowerHpChange);
+            Module.LoadController<AudioController>().PlaySpellSound(AduioConst.升级);
+            Publish(EventConst.TowerHpChange);
         }
         else
         {
             towerModel.CurrentExp += exp;
         }
 
-        EventManager.TriggerEvent(EventConst.TowerExpChange);
+        Publish(EventConst.TowerExpChange);
         return true;
     }
 
@@ -63,9 +63,14 @@ public class TowerController : Controller
             return;
 
         var towerModel = Model;
+        var before = towerModel.Hp;
         towerModel.Hp = Mathf.Clamp(towerModel.Hp + hp, 0, ConfigConst.TowerGradeMaxHp[towerModel.Grade]);
+        if (towerModel.Hp <= before) return;
+        var tower = Module.GetView<MagicTower>();
+        if (tower) tower.ShowHealing();
+        Module.LoadController<AudioController>().PlaySpellSound(AduioConst.回生, 0.20f, 0.60f);
         //通知血量变化
-        EventManager.TriggerEvent(EventConst.TowerHpChange);
+        Publish(EventConst.TowerHpChange);
     }
 
     public void ReduceTowerHp(float hp)
@@ -74,6 +79,12 @@ public class TowerController : Controller
             return;
 
         var towerModel = Model;
+        if (hp > 0f && towerModel.Hp > 0f)
+        {
+            var tower = Module.GetView<MagicTower>();
+            if (tower) tower.ShowDamage();
+            Module.LoadController<AudioController>().PlaySpellSound(AduioConst.建筑受伤, 0.14f);
+        }
         towerModel.Hp -= hp;
         if (towerModel.Hp <= 0)
         {
@@ -82,6 +93,18 @@ public class TowerController : Controller
             Game.Defeat();
         }
         //通知血量变化
-        EventManager.TriggerEvent(EventConst.TowerHpChange);
+        Publish(EventConst.TowerHpChange);
+    }
+
+    private static void Publish(string eventName)
+    {
+        try
+        {
+            EventManager.TriggerEvent(eventName);
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogException(exception);
+        }
     }
 }

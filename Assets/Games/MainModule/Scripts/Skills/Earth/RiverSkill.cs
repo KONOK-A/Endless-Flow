@@ -1,24 +1,14 @@
-﻿using XFGameFramework.SkillSystem;
-using Games.MainModule.Scripts.Utility;
+﻿using Games.MainModule.Scripts.Utility;
 
-public class RiverSkill : SkillBase
+public class RiverSkill : BattleSpell
 {
-    private MagicSkillData MagicSkillData => SkillData as MagicSkillData;
-    protected override void OnRelease()
+    private protected override void Prepare(SpellCast cast)
     {
-        base.OnRelease();
-        //生成一片迷雾
-        var tower = Releaser as MagicTower;
-        if (tower != null)
+        var river = cast.Load<River>().Position2D(cast.Origin);
+        cast.StartWith(() =>
         {
-            var proficiency = tower.Module.LoadController<MagicController>().GetCurMagicItem(MagicSkillData.id)
-                .proficiency;
-            var river = tower.Module.LoadView<River>(null, MagicSkillData, proficiency);
-            river.DisableMove().Position2D(tower.Position2D());
             river.StartEffects();
-            //回血
-            tower.Module.LoadController<TowerController>()
-                .AddTowerHpByPercentage(MagicSkillData.skillValue2[proficiency]);
-        }
+            cast.Tower.Module.LoadController<TowerController>().AddTowerHpByPercentage(cast.Effects.Value2);
+        });
     }
 }
